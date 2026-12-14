@@ -35,8 +35,9 @@
       <article class="col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm lg:col-span-1"><p class="text-xs text-[#60656b]">Aderência / Conclusão</p><strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong></article>
     </section>
     <section class="mb-5 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
-        <label class="text-xs text-[#60656b]">Data<input id="filter-date" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+        <label class="text-xs text-[#60656b]">Data inicial<input id="filter-date-from" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
+        <label class="text-xs text-[#60656b]">Data final<input id="filter-date-to" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
         <label class="text-xs text-[#60656b]">Turno<select id="filter-turn" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select></label>
         <label class="text-xs text-[#60656b]">Instalação / Área<select id="filter-area" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todas</option></select></label>
         <label class="text-xs text-[#60656b]">Líder Responsável<select id="filter-leader" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option></select></label>
@@ -139,7 +140,14 @@
     }
     function filtered(){
       const v=id=>document.getElementById(id).value;
-      return allRows.filter(r=>(!v("filter-date")||r.data_programada===v("filter-date"))&&(!v("filter-turn")||r.turno===v("filter-turn"))&&(!v("filter-area")||r.instalacao===v("filter-area"))&&(!v("filter-leader")||r.lider_responsavel===v("filter-leader"))&&(!v("filter-status")||r.status===v("filter-status")));
+      return allRows.filter(r=>
+        (!v("filter-date-from")||r.data_programada>=v("filter-date-from")) &&
+        (!v("filter-date-to")||r.data_programada<=v("filter-date-to")) &&
+        (!v("filter-turn")||r.turno===v("filter-turn")) &&
+        (!v("filter-area")||r.instalacao===v("filter-area")) &&
+        (!v("filter-leader")||r.lider_responsavel===v("filter-leader")) &&
+        (!v("filter-status")||r.status===v("filter-status"))
+      );
     }
     function render(){
       const rows=filtered(),total=rows.length,complete=rows.filter(r=>r.status==="Concluído").length;
@@ -162,16 +170,29 @@
       const {data,error}=await supabaseClient.from(TABLE_NAME).select("*").order("data_programada",{ascending:false}).order("created_at",{ascending:false});
       if(error){document.getElementById("loading").textContent="Erro ao carregar: "+error.message;return}
       allRows=data||[];
-      const dateInput=document.getElementById("filter-date");
-      if(allRows.length){
-        const today=getTodaySaoPaulo();
+      const dateFromInput=document.getElementById("filter-date-from");
+      const dateToInput=document.getElementById("filter-date-to");
+      if(allRows.length&&!dateFromInput.value&&!dateToInput.value){
         const availableDates=[...new Set(allRows.map(row=>row.data_programada).filter(Boolean))].sort();
-        dateInput.value=availableDates.includes(today)?today:availableDates[availableDates.length-1];
+        dateFromInput.value=availableDates[0]||"";
+        dateToInput.value=availableDates[availableDates.length-1]||"";
       }
       fillOptions();document.getElementById("loading").classList.add("hidden");render();
     }
-    ["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
-    document.getElementById("clear-filters").addEventListener("click",()=>{["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).value="");render()});
+    ["filter-date-from","filter-date-to","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
+    document.getElementById("filter-date-from").addEventListener("change",()=>{
+      const dateFrom=document.getElementById("filter-date-from");
+      const dateTo=document.getElementById("filter-date-to");
+      if(dateTo.value&&dateFrom.value>dateTo.value)dateTo.value=dateFrom.value;
+      render();
+    });
+    document.getElementById("filter-date-to").addEventListener("change",()=>{
+      const dateFrom=document.getElementById("filter-date-from");
+      const dateTo=document.getElementById("filter-date-to");
+      if(dateFrom.value&&dateTo.value<dateFrom.value)dateFrom.value=dateTo.value;
+      render();
+    });
+    document.getElementById("clear-filters").addEventListener("click",()=>{["filter-date-from","filter-date-to","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).value="");render()});
     document.getElementById("close-modal").addEventListener("click",closeActivityModal);
     document.getElementById("activity-modal").addEventListener("click",event=>{
       if(event.target.id==="activity-modal")closeActivityModal();
@@ -179,7 +200,6 @@
     document.addEventListener("keydown",event=>{
       if(event.key==="Escape")closeActivityModal();
     });
-    document.getElementById("filter-date").value=getTodaySaoPaulo();
     if(supabaseClient)supabaseClient.channel("limpeza-dashboard").on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},load).subscribe();
     load();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
   </script>
