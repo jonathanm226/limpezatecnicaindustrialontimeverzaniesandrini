@@ -54,10 +54,70 @@
       <div id="loading" class="px-4 py-10 text-center text-[#60656b]">Carregando programação...</div>
     </section>
   </main>
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <section class="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <header class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#d8dedc] bg-white px-5 py-4">
+        <div>
+          <p id="modal-cycle" class="text-xs font-bold uppercase tracking-widest text-[#00959e]"></p>
+          <h2 id="modal-title" class="mt-1 text-lg font-bold text-[#001e24]"></h2>
+        </div>
+        <button id="close-modal" type="button" class="min-h-10 rounded-lg border border-[#bcc9c8] px-3 py-2 font-bold text-[#003c49]" aria-label="Fechar">Fechar</button>
+      </header>
+      <div class="p-5">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Instalação</p><strong id="modal-installation" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Líder</p><strong id="modal-leader" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Turno</p><strong id="modal-turn" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Status</p><strong id="modal-status" class="mt-1 block text-sm"></strong></div>
+        </div>
+        <div class="mt-4 rounded-lg border border-[#d8dedc] p-4">
+          <p class="text-xs font-bold uppercase text-[#60656b]">Observações</p>
+          <p id="modal-observation" class="mt-2 text-sm text-[#1c1b1f]"></p>
+        </div>
+        <div class="mt-5 grid gap-5 md:grid-cols-2">
+          <section>
+            <h3 class="mb-3 font-bold text-[#001e24]">Fotos Antes</h3>
+            <div id="modal-before" class="grid grid-cols-2 gap-2"></div>
+          </section>
+          <section>
+            <h3 class="mb-3 font-bold text-[#001e24]">Fotos Depois</h3>
+            <div id="modal-after" class="grid grid-cols-2 gap-2"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
   <script>
     let allRows=[], turnChart, statusChart;
     const badge={"Pendente":"bg-amber-500/15 text-amber-300 border border-amber-500/30","Em Andamento":"bg-sky-500/15 text-sky-300 border border-sky-500/30","Concluído":"bg-emerald-500/15 text-emerald-300 border border-emerald-500/30","Bloqueado":"bg-rose-500/15 text-rose-300 border border-rose-500/30"};
     function escapeHtml(v){const d=document.createElement("div");d.textContent=v??"";return d.innerHTML}
+    function photoGrid(urls, emptyText){
+      if(!Array.isArray(urls)||!urls.length)return `<p class="rounded-lg border border-dashed border-[#d8dedc] p-4 text-center text-sm text-[#60656b]">${emptyText}</p>`;
+      return urls.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-[#d8dedc] bg-[#f0f2ed]"><img src="${escapeHtml(url)}" alt="Registro ${index+1}" class="h-44 w-full object-cover"></a>`).join("");
+    }
+    function openActivity(id){
+      const row=allRows.find(item=>String(item.id)===String(id));
+      if(!row)return;
+      document.getElementById("modal-cycle").textContent="Ciclo "+String(row.codigo_ciclo||row.ciclo||"-");
+      document.getElementById("modal-title").textContent=row.descricao_atividade||row.atividade||"Atividade";
+      document.getElementById("modal-installation").textContent=row.area_local||row.unidade||row.instalacao||"-";
+      document.getElementById("modal-leader").textContent=row.lider_responsavel||"-";
+      document.getElementById("modal-turn").textContent=row.turno||"-";
+      document.getElementById("modal-status").textContent=row.status||"-";
+      document.getElementById("modal-observation").textContent=row.observacao||"Nenhuma observação registrada.";
+      document.getElementById("modal-before").innerHTML=photoGrid(row.fotos_antes,"Nenhuma foto do antes registrada.");
+      document.getElementById("modal-after").innerHTML=photoGrid(row.fotos_depois,"Nenhuma foto do depois registrada.");
+      const modal=document.getElementById("activity-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+    }
+    function closeActivityModal(){
+      const modal=document.getElementById("activity-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+    }
     function unique(field){return [...new Set(allRows.map(r=>r[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
     function fillOptions(){
       [["filter-area","instalacao"],["filter-leader","lider_responsavel"]].forEach(([id,field])=>{const s=document.getElementById(id),v=s.value;const label=id==="filter-area"?"Todas":"Todos";s.innerHTML=`<option value="">${label}</option>`;unique(field).forEach(x=>s.add(new Option(x,x)));s.value=v});
@@ -74,7 +134,8 @@
       document.getElementById("kpi-pending").textContent=rows.filter(r=>r.status==="Pendente").length;
       document.getElementById("kpi-rate").textContent=(total?Math.round(complete/total*100):0)+"%";
       document.getElementById("row-count").textContent=rows.length+" registro(s)";
-      document.getElementById("data-rows").innerHTML=rows.map(r=>`<tr class="border-t border-slate-800"><td class="px-4 py-3 font-semibold">${escapeHtml(r.instalacao)}</td><td class="px-4 py-3">${escapeHtml(r.atividade)}</td><td class="px-4 py-3">${escapeHtml(r.ciclo)}</td><td class="px-4 py-3">${escapeHtml(r.turno)}</td><td class="px-4 py-3">${escapeHtml(r.lider_responsavel)}</td><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs ${badge[r.status]||""}">${escapeHtml(r.status)}</span></td><td class="px-4 py-3">${formatDateTimePt(r.inicio_real)}</td><td class="px-4 py-3">${formatDateTimePt(r.fim_real)}</td><td class="max-w-xs px-4 py-3 text-slate-300">${escapeHtml(r.observacao||"-")}</td></tr>`).join("");
+      document.getElementById("data-rows").innerHTML=rows.map(r=>`<tr class="border-t border-slate-800"><td class="px-4 py-3 font-semibold">${escapeHtml(r.instalacao)}</td><td class="px-4 py-3">${escapeHtml(r.atividade)}</td><td class="px-4 py-3"><button type="button" data-cycle-id="${escapeHtml(r.id)}" class="cycle-button rounded-md px-2 py-1 font-bold text-[#00959e] underline decoration-dotted underline-offset-4 hover:bg-[#e8f4f4]">${escapeHtml(r.codigo_ciclo||r.ciclo||"-")}</button></td><td class="px-4 py-3">${escapeHtml(r.turno)}</td><td class="px-4 py-3">${escapeHtml(r.lider_responsavel)}</td><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs ${badge[r.status]||""}">${escapeHtml(r.status)}</span></td><td class="px-4 py-3">${formatDateTimePt(r.inicio_real)}</td><td class="px-4 py-3">${formatDateTimePt(r.fim_real)}</td><td class="max-w-xs px-4 py-3 text-slate-300">${escapeHtml(r.observacao||"-")}</td></tr>`).join("");
+      document.querySelectorAll(".cycle-button").forEach(button=>button.addEventListener("click",()=>openActivity(button.dataset.cycleId)));
       const turns=["1º Turno","2º Turno","3º Turno","ADM"];
       const turnData=turns.map(t=>{const x=rows.filter(r=>r.turno===t);return x.length?Math.round(x.filter(r=>r.status==="Concluído").length/x.length*100):0});
       const statusCounts=["Pendente","Em Andamento","Concluído","Bloqueado"].map(s=>rows.filter(r=>r.status===s).length);
@@ -85,10 +146,24 @@
       if(!isSupabaseConfigured){document.getElementById("loading").textContent="Aguardando configuração do Supabase.";document.getElementById("config-alert").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo config.js.";document.getElementById("config-alert").classList.remove("hidden");return}
       const {data,error}=await supabaseClient.from(TABLE_NAME).select("*").order("data_programada",{ascending:false}).order("created_at",{ascending:false});
       if(error){document.getElementById("loading").textContent="Erro ao carregar: "+error.message;return}
-      allRows=data||[];fillOptions();document.getElementById("loading").classList.add("hidden");render();
+      allRows=data||[];
+      const dateInput=document.getElementById("filter-date");
+      if(allRows.length){
+        const today=getTodaySaoPaulo();
+        const availableDates=[...new Set(allRows.map(row=>row.data_programada).filter(Boolean))].sort();
+        dateInput.value=availableDates.includes(today)?today:availableDates[availableDates.length-1];
+      }
+      fillOptions();document.getElementById("loading").classList.add("hidden");render();
     }
     ["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
     document.getElementById("clear-filters").addEventListener("click",()=>{["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).value="");render()});
+    document.getElementById("close-modal").addEventListener("click",closeActivityModal);
+    document.getElementById("activity-modal").addEventListener("click",event=>{
+      if(event.target.id==="activity-modal")closeActivityModal();
+    });
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape")closeActivityModal();
+    });
     document.getElementById("filter-date").value=getTodaySaoPaulo();
     if(supabaseClient)supabaseClient.channel("limpeza-dashboard").on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},load).subscribe();
     load();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
