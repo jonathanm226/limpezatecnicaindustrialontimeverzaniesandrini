@@ -18,11 +18,15 @@
 </head>
 <body class="min-h-screen bg-slate-100 pb-24 text-slate-900">
   <header class="sticky top-0 z-20 border-b border-[#d8dedc] bg-white text-[#001e24] shadow-sm">
-    <div class="flex items-center justify-between px-4 py-3">
+    <div class="flex items-center justify-between gap-2 px-4 py-3">
       <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo h-11 bg-white px-2">
-      <div class="flex items-center gap-2 text-right">
-        <div><p class="text-[10px] font-bold uppercase tracking-widest text-[#00959e]">Liderança Operacional</p><p id="today-label" class="text-sm font-bold"></p></div>
-        <button id="logout-btn" type="button" class="hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">Sair</button>
+      <div class="flex items-center gap-3 text-right">
+        <div>
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[#00959e]">Liderança Operacional</p>
+          <p id="logged-user-label" class="hidden text-xs font-bold text-[#003c49]"></p>
+          <p id="today-label" class="text-xs font-semibold text-slate-500"></p>
+        </div>
+        <button id="logout-btn" type="button" class="hidden rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50">Sair</button>
       </div>
     </div>
   </header>
@@ -65,15 +69,21 @@
 
   <main id="app-main" class="mx-auto max-w-2xl p-3 hidden">
     <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <label class="block text-sm font-bold">Meu nome / Líder
-        <select id="leader-select" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Selecione seu nome</option></select>
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Filtros da Programação</p>
+        <button id="clear-filters-btn" type="button" class="text-xs font-bold text-sky-700 hover:underline">Limpar filtros</button>
+      </div>
+      <label class="block text-sm font-bold">Líder Responsável
+        <select id="leader-select" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os líderes</option></select>
       </label>
-      <label class="mt-3 block text-sm font-bold">Turno
-        <select id="turn-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os turnos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select>
-      </label>
-      <label class="mt-3 block text-sm font-bold">Supervisor
-        <select id="supervisor-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os supervisores</option></select>
-      </label>
+      <div class="mt-3 grid gap-3 sm:grid-cols-2">
+        <label class="block text-sm font-bold">Turno
+          <select id="turn-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os turnos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select>
+        </label>
+        <label class="block text-sm font-bold">Supervisor
+          <select id="supervisor-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os supervisores</option></select>
+        </label>
+      </div>
       <div class="mt-3 grid grid-cols-2 gap-2">
         <label class="text-sm font-bold">Data inicial
           <input id="date-from" type="date" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base">
@@ -129,9 +139,9 @@
     <button id="open-add-form" type="button" class="mt-3 min-h-12 w-full rounded-xl border-2 border-dashed border-sky-400 bg-sky-50 px-4 py-3 font-bold text-sky-700">＋ Cadastrar nova atividade</button>
 
     <div id="config-alert" class="mt-3 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"></div>
-    <div id="summary" class="mt-3 hidden grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
+    <div id="summary" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
     <div id="activity-list" class="mt-3 space-y-3"></div>
-    <div id="empty-state" class="mt-10 hidden text-center text-slate-500"><i class="text-3xl">✓</i><p class="mt-2 font-semibold">Nenhuma atividade atribuída.</p></div>
+    <div id="empty-state" class="mt-10 hidden text-center text-slate-500"><i class="text-3xl">✓</i><p class="mt-2 font-semibold">Nenhuma atividade encontrada para os filtros selecionados.</p></div>
   </main>
 
   <nav class="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800 bg-slate-900 px-4 py-3 text-white">
@@ -144,6 +154,7 @@
     let allRows = [];
     let activeOperation = null;
     let activeStatus = "";
+    let currentSession = null;
 
     function toast(message, type = "success") {
       const el = document.createElement("div");
@@ -177,20 +188,22 @@
 
     function fillLeaders() {
       const select = document.getElementById("leader-select");
-      const saved = localStorage.getItem("limpeza_leader") || "";
+      const currentVal = select.value;
       const leaders = [...new Set(allRows.map(row => row.lider_responsavel).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "pt-BR"));
-      select.innerHTML = '<option value="">Selecione seu nome</option>';
+      select.innerHTML = '<option value="">Todos os líderes</option>';
       leaders.forEach(name => {
         const option = document.createElement("option");
         option.value = name;
         option.textContent = name;
         select.appendChild(option);
       });
-      if (saved && leaders.includes(saved)) select.value = saved;
+      if (currentVal && leaders.includes(currentVal)) {
+        select.value = currentVal;
+      }
 
       const supervisorSelect = document.getElementById("supervisor-filter");
-      const savedSupervisor = localStorage.getItem("limpeza_supervisor") || "";
+      const currentSupervisor = supervisorSelect.value;
       const supervisors = [...new Set(allRows.map(row => row.supervisor).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "pt-BR"));
       supervisorSelect.innerHTML = '<option value="">Todos os supervisores</option>';
@@ -206,10 +219,10 @@
         option.textContent = name;
         supervisorSelect.appendChild(option);
       });
-      if (savedSupervisor === "__SEM_SUPERVISOR__") {
-        supervisorSelect.value = savedSupervisor;
-      } else if (savedSupervisor && supervisors.includes(savedSupervisor)) {
-        supervisorSelect.value = savedSupervisor;
+      if (currentSupervisor === "__SEM_SUPERVISOR__") {
+        supervisorSelect.value = currentSupervisor;
+      } else if (currentSupervisor && supervisors.includes(currentSupervisor)) {
+        supervisorSelect.value = currentSupervisor;
       }
     }
 
@@ -268,21 +281,11 @@
     }
 
     async function generatePdfReport() {
-      const leader = document.getElementById("leader-select").value;
-      const turn = document.getElementById("turn-filter").value;
+      const leader = document.getElementById("leader-select").value || "Todos os lideres";
+      const turn = document.getElementById("turn-filter").value || "Todos os turnos";
       const dateFrom = document.getElementById("date-from").value;
       const dateTo = document.getElementById("date-to").value || dateFrom;
 
-      if (!leader) {
-        toast("Selecione o líder responsável.", "error");
-        document.getElementById("leader-select").focus();
-        return;
-      }
-      if (!turn) {
-        toast("Selecione o turno.", "error");
-        document.getElementById("turn-filter").focus();
-        return;
-      }
       if (!dateFrom) {
         toast("Selecione a data inicial.", "error");
         document.getElementById("date-from").focus();
@@ -331,9 +334,13 @@
       y += 10;
       doc.setFontSize(10);
       doc.setTextColor(30, 30, 30);
-      doc.text(`Lider: ${leader}`, margin, y);
+      if (currentSession?.leaderName) {
+        doc.text(`Emitido por: ${currentSession.leaderName} (Mat. ${currentSession.matricula})`, margin, y);
+        y += 5;
+      }
+      doc.text(`Filtro Lider: ${leader}`, margin, y);
       y += 5;
-      doc.text(`Turno: ${turn}`, margin, y);
+      doc.text(`Filtro Turno: ${turn}`, margin, y);
       y += 5;
       doc.text(`Periodo: ${reportDateLabel(dateFrom)} ate ${reportDateLabel(dateTo)}`, margin, y);
       y += 8;
@@ -432,26 +439,22 @@
     function renderCards() {
       const rows = getFilteredRows();
       const summaryRows = getFilteredRows(true);
-      const leader = document.getElementById("leader-select").value;
       const summary = document.getElementById("summary");
-      summary.classList.toggle("hidden", !leader);
-      if (leader) {
-        summary.innerHTML = [
-          ["Pendentes", "Pendente", summaryRows.filter(r => r.status === "Pendente").length, "text-amber-600"],
-          ["Andamento", "Em Andamento", summaryRows.filter(r => r.status === "Em Andamento").length, "text-sky-600"],
-          ["Concluídas", "Concluído", summaryRows.filter(r => r.status === "Concluído").length, "text-emerald-600"],
-          ["Bloqueadas", "Bloqueado", summaryRows.filter(r => r.status === "Bloqueado").length, "text-rose-600"]
-        ].map(([label, status, count, color]) => {
-          const selected = activeStatus === status;
-          return `<button type="button" data-status="${status}" class="status-filter rounded-xl border p-3 text-center ${selected ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white"}"><strong class="block text-xl ${color}">${count}</strong><span class="text-[11px] text-slate-500">${label}</span></button>`;
-        }).join("");
-        document.querySelectorAll(".status-filter").forEach(button => button.addEventListener("click", () => {
-          activeStatus = activeStatus === button.dataset.status ? "" : button.dataset.status;
-          renderCards();
-        }));
-      }
+      summary.innerHTML = [
+        ["Pendentes", "Pendente", summaryRows.filter(r => r.status === "Pendente").length, "text-amber-600"],
+        ["Andamento", "Em Andamento", summaryRows.filter(r => r.status === "Em Andamento").length, "text-sky-600"],
+        ["Concluídas", "Concluído", summaryRows.filter(r => r.status === "Concluído").length, "text-emerald-600"],
+        ["Bloqueadas", "Bloqueado", summaryRows.filter(r => r.status === "Bloqueado").length, "text-rose-600"]
+      ].map(([label, status, count, color]) => {
+        const selected = activeStatus === status;
+        return `<button type="button" data-status="${status}" class="status-filter rounded-xl border p-3 text-center ${selected ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white"}"><strong class="block text-xl ${color}">${count}</strong><span class="text-[11px] text-slate-500">${label}</span></button>`;
+      }).join("");
+      document.querySelectorAll(".status-filter").forEach(button => button.addEventListener("click", () => {
+        activeStatus = activeStatus === button.dataset.status ? "" : button.dataset.status;
+        renderCards();
+      }));
 
-      document.getElementById("empty-state").classList.toggle("hidden", !leader || rows.length > 0);
+      document.getElementById("empty-state").classList.toggle("hidden", rows.length > 0);
       const list = document.getElementById("activity-list");
       list.innerHTML = rows.map(row => {
         const action = row.status === "Pendente"
@@ -462,12 +465,12 @@
         return `
           <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <div class="flex items-start justify-between gap-3">
-              <div><p class="text-xs font-bold uppercase tracking-wide text-sky-600">${escapeHtml(row.turno)} · ${escapeHtml(row.ciclo)}</p><h2 class="mt-1 text-lg font-bold">${escapeHtml(row.instalacao)}</h2></div>
+              <div><p class="text-xs font-bold uppercase tracking-wide text-sky-600">${escapeHtml(row.turno)} · ${escapeHtml(row.ciclo)} · ${reportDateLabel(row.data_programada)}</p><h2 class="mt-1 text-lg font-bold">${escapeHtml(row.instalacao)}</h2></div>
               <span class="rounded-full px-2 py-1 text-xs font-bold ${statusStyle(row.status)}">${escapeHtml(row.status)}</span>
             </div>
             <p class="mt-3 text-sm leading-relaxed">${escapeHtml(row.atividade)}</p>
-            ${row.supervisor ? `<p class="mt-2 text-xs font-semibold text-slate-600">Supervisor responsável: ${escapeHtml(row.supervisor)}</p>` : ""}
-            ${row.mo_planejada ? `<p class="mt-2 text-xs text-slate-500">MO planejada: ${escapeHtml(row.mo_planejada)} pessoa(s)</p>` : ""}
+            <p class="mt-2 text-xs font-semibold text-slate-700">Líder: ${escapeHtml(row.lider_responsavel || "-")}${row.supervisor ? ` · Supervisor: ${escapeHtml(row.supervisor)}` : ""}</p>
+            ${row.mo_planejada ? `<p class="mt-1 text-xs text-slate-500">MO planejada: ${escapeHtml(row.mo_planejada)} pessoa(s)</p>` : ""}
             ${row.mo_real ? `<p class="text-xs text-slate-500">MO real: ${escapeHtml(row.mo_real)} pessoa(s) · Média por operação: ${escapeHtml(row.media_por_operacao ?? row.mo_real)}</p>` : ""}
             ${row.inicio_real ? `<p class="mt-2 text-xs text-slate-500">Início: ${formatDateTimePt(row.inicio_real)}</p>` : ""}
             ${row.fim_real ? `<p class="text-xs text-slate-500">Fim: ${formatDateTimePt(row.fim_real)}</p>` : ""}
@@ -695,13 +698,23 @@
     }
 
     document.getElementById("leader-select").addEventListener("change", event => {
-      localStorage.setItem("limpeza_leader", event.target.value);
-      document.getElementById("quick-leader").value = event.target.value;
+      if (event.target.value) {
+        document.getElementById("quick-leader").value = event.target.value;
+      }
       renderCards();
     });
     document.getElementById("turn-filter").addEventListener("change", renderCards);
-    document.getElementById("supervisor-filter").addEventListener("change", event => {
-      localStorage.setItem("limpeza_supervisor", event.target.value);
+    document.getElementById("supervisor-filter").addEventListener("change", renderCards);
+    document.getElementById("clear-filters-btn").addEventListener("click", () => {
+      document.getElementById("leader-select").value = "";
+      document.getElementById("turn-filter").value = "";
+      document.getElementById("supervisor-filter").value = "";
+      activeStatus = "";
+      if (allRows.length) {
+        const availableDates = [...new Set(allRows.map(row => row.data_programada).filter(Boolean))].sort();
+        document.getElementById("date-from").value = availableDates[0] || "";
+        document.getElementById("date-to").value = availableDates[availableDates.length - 1] || "";
+      }
       renderCards();
     });
     document.getElementById("report-btn").addEventListener("click", generatePdfReport);
@@ -711,9 +724,12 @@
       document.getElementById("open-add-form").classList.add("hidden");
       document.getElementById("quick-date").value = getTodaySaoPaulo();
       document.getElementById("quick-turn").value = document.getElementById("turn-filter").value || "";
-      document.getElementById("quick-leader").value = document.getElementById("leader-select").value;
+      document.getElementById("quick-leader").value =
+        document.getElementById("leader-select").value || currentSession?.leaderName || "";
       document.getElementById("quick-supervisor").value =
-        document.getElementById("supervisor-filter").value || localStorage.getItem("limpeza_supervisor") || "";
+        document.getElementById("supervisor-filter").value === "__SEM_SUPERVISOR__"
+          ? ""
+          : document.getElementById("supervisor-filter").value || "";
       document.getElementById("quick-activity").focus();
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -766,15 +782,15 @@
       }
       document.getElementById("date-from").value = payload.data_programada;
       document.getElementById("date-to").value = payload.data_programada;
-      document.getElementById("leader-select").value = leader;
-      localStorage.setItem("limpeza_leader", leader);
-      document.getElementById("turn-filter").value = payload.turno;
       activeStatus = "";
       document.getElementById("quick-add-form").reset();
       document.getElementById("quick-add-panel").classList.add("hidden");
       document.getElementById("open-add-form").classList.remove("hidden");
       toast("Atividade cadastrada e pronta para execução.");
       await loadRows();
+      document.getElementById("leader-select").value = leader;
+      document.getElementById("turn-filter").value = payload.turno;
+      renderCards();
     });
     document.getElementById("date-from").addEventListener("change", () => {
       const dateFrom = document.getElementById("date-from");
@@ -811,32 +827,30 @@
       document.getElementById("auth-message").className = "mt-3 hidden rounded-lg px-3 py-2 text-sm font-bold";
     }
 
-    async function bindLeaderToSession(session) {
-      let leaderName = "";
-      if (session?.leaderName) leaderName = session.leaderName;
-      if (leaderName) {
-        const select = document.getElementById("leader-select");
-        if ([...select.options].some(option => option.value === leaderName)) {
-          select.value = leaderName;
-        } else {
-          select.add(new Option(leaderName, leaderName));
-          select.value = leaderName;
-        }
-        select.disabled = true;
-        localStorage.setItem("limpeza_leader", leaderName);
+    function updateHeaderUser(session) {
+      const userLabel = document.getElementById("logged-user-label");
+      if (session?.leaderName) {
+        userLabel.textContent = `${session.leaderName}${session.matricula ? ` · Mat. ${session.matricula}` : ""}`;
+        userLabel.classList.remove("hidden");
+      } else {
+        userLabel.textContent = "";
+        userLabel.classList.add("hidden");
       }
     }
 
     async function enterApp(session) {
+      currentSession = session;
+      updateHeaderUser(session);
       document.getElementById("auth-panel").classList.add("hidden");
       document.getElementById("app-main").classList.remove("hidden");
       document.getElementById("logout-btn").classList.remove("hidden");
       await loadRows();
-      await bindLeaderToSession(session);
       renderCards();
     }
 
     async function showLogin() {
+      currentSession = null;
+      updateHeaderUser(null);
       document.getElementById("auth-panel").classList.remove("hidden");
       document.getElementById("app-main").classList.add("hidden");
       document.getElementById("logout-btn").classList.add("hidden");
@@ -967,7 +981,6 @@
     });
 
     document.getElementById("logout-btn").addEventListener("click", () => {
-      document.getElementById("leader-select").disabled = false;
       localStorage.removeItem("limpeza_leader");
       localStorage.removeItem("limpeza_session");
       showLogin();
