@@ -35,8 +35,8 @@
       </div>
 
       <form id="login-form" class="mt-5 space-y-3">
-        <label class="block text-sm font-bold">E-mail
-          <input id="login-email" type="email" autocomplete="email" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="lider@empresa.com">
+        <label class="block text-sm font-bold">Matrícula VS
+          <input id="login-matricula" type="text" autocomplete="username" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Digite sua matrícula">
         </label>
         <label class="block text-sm font-bold">Senha
           <input id="login-password" type="password" autocomplete="current-password" required minlength="6" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Mínimo 6 caracteres">
@@ -45,11 +45,11 @@
       </form>
 
       <form id="register-form" class="mt-5 hidden space-y-3">
-        <label class="block text-sm font-bold">Nome do líder
-          <input id="register-leader" type="text" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Ex.: Rafael">
+        <label class="block text-sm font-bold">Nome completo
+          <input id="register-leader" type="text" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Nome completo">
         </label>
-        <label class="block text-sm font-bold">E-mail
-          <input id="register-email" type="email" autocomplete="email" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="lider@empresa.com">
+        <label class="block text-sm font-bold">Matrícula VS
+          <input id="register-matricula" type="text" autocomplete="username" required class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Digite sua matrícula">
         </label>
         <label class="block text-sm font-bold">Senha
           <input id="register-password" type="password" autocomplete="new-password" required minlength="6" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base" placeholder="Mínimo 6 caracteres">
@@ -812,15 +812,8 @@
     }
 
     async function bindLeaderToSession(session) {
-      let leaderName = session?.user?.user_metadata?.leader_name?.trim() || "";
-      if (!leaderName) {
-        const { data } = await supabaseClient
-          .from("lideres_perfil")
-          .select("lider_nome")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
-        leaderName = data?.lider_nome?.trim() || "";
-      }
+      let leaderName = "";
+      if (session?.leaderName) leaderName = session.leaderName;
       if (leaderName) {
         const select = document.getElementById("leader-select");
         if ([...select.options].some(option => option.value === leaderName)) {
@@ -857,17 +850,38 @@
       const button = document.getElementById("login-btn");
       button.disabled = true;
       button.textContent = "Entrando...";
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
-        email: document.getElementById("login-email").value.trim(),
-        password: document.getElementById("login-password").value
-      });
+      const matricula = normalizeMatricula(document.getElementById("login-matricula").value);
+      if (!matricula) {
+        button.disabled = false;
+        button.textContent = "Entrar";
+        authMessage("Informe sua matrícula VS.", true);
+        document.getElementById("login-matricula").focus();
+        return;
+      }
+      const { data: profile, error } = await supabaseClient
+        .from("lideres_perfil")
+        .select("matricula,nome_completo,senha_salt,senha_hash")
+        .eq("matricula", matricula)
+        .maybeSingle();
       button.disabled = false;
       button.textContent = "Entrar";
       if (error) {
         authMessage(error.message, true);
         return;
       }
-      await enterApp(data.session);
+      if (!profile) {
+        authMessage("Matrícula ou senha inválida.", true);
+        return;
+      }
+      const password = document.getElementById("login-password").value;
+      const passwordHash = await hashPassword(password, profile.senha_salt);
+      if (passwordHash !== profile.senha_hash) {
+        authMessage("Matrícula ou senha inválida.", true);
+        return;
+      }
+      const session = { leaderName: profile.nome_completo, matricula: profile.matricula };
+      localStorage.setItem("limpeza_session", JSON.stringify(session));
+      await enterApp(session);
     });
 
     document.getElementById("register-form").addEventListener("submit", async event => {
