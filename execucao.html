@@ -847,6 +847,10 @@
 
     document.getElementById("login-form").addEventListener("submit", async event => {
       event.preventDefault();
+      if (!supabaseClient) {
+        authMessage("Configure o Supabase em config.js.", true);
+        return;
+      }
       const button = document.getElementById("login-btn");
       button.disabled = true;
       button.textContent = "Entrando...";
@@ -886,52 +890,106 @@
 
     document.getElementById("register-form").addEventListener("submit", async event => {
       event.preventDefault();
-      const leaderName = document.getElementById("register-leader").value.trim();
-      const email = document.getElementById("register-email").value.trim();
-      const password = document.getElementById("register-password").value;
-      const confirmation = document.getElementById("register-password-confirm").value;
-      if (password !== confirmation) {
-        authMessage("As senhas não conferem.", true);
+      if (!supabaseClient) {
+        authMessage("Configure o Supabase em config.js.", true);
         return;
       }
+      const leaderName = document.getElementById("register-leader").value.trim();
+      const matricula = normalizeMatricula(document.getElementById("register-matricula").value);
+      const password = document.getElementById("register-password").value;
+      const confirmation = document.getElementById("register-password-confirm").value;
+
+      if (!leaderName) {
+        authMessage("Informe seu nome completo.", true);
+        document.getElementById("register-leader").focus();
+        return;
+      }
+      if (!matricula) {
+        authMessage("Informe sua matrícula VS.", true);
+        document.getElementById("register-matricula").focus();
+        return;
+      }
+      if (password !== confirmation) {
+        authMessage("As senhas não conferem.", true);
+        document.getElementById("register-password-confirm").focus();
+        return;
+      }
+
       const button = document.getElementById("register-btn");
       button.disabled = true;
       button.textContent = "Criando...";
-      const { data, error } = await supabaseClient.auth.signUp({
-        email,
-        password,
-        options: { data: { leader_name: leaderName } }
-      });
+
+      const { data: existing, error: checkError } = await supabaseClient
+        .from("lideres_perfil")
+        .select("matricula")
+        .eq("matricula", matricula)
+        .maybeSingle();
+
+      if (checkError) {
+        button.disabled = false;
+        button.textContent = "Criar credenciais";
+        authMessage(checkError.message, true);
+        return;
+      }
+
+      if (existing) {
+        button.disabled = false;
+        button.textContent = "Criar credenciais";
+        authMessage("Esta matrícula já está cadastrada.", true);
+        document.getElementById("register-matricula").focus();
+        return;
+      }
+
+      const salt = crypto.randomUUID();
+      const passwordHash = await hashPassword(password, salt);
+
+      const { error: insertError } = await supabaseClient
+        .from("lideres_perfil")
+        .insert({
+          matricula,
+          nome_completo: leaderName,
+          senha_salt: salt,
+          senha_hash: passwordHash
+        });
+
       button.disabled = false;
       button.textContent = "Criar credenciais";
-      if (error) {
-        authMessage(error.message, true);
+
+      if (insertError) {
+        authMessage(insertError.message, true);
         return;
       }
-      if (data?.session) {
-        await enterApp(data.session);
-        return;
-      }
-      authMessage("Cadastro criado. Confirme o e-mail recebido e depois entre.");
-      showAuthTab("login");
+
+      const session = { leaderName, matricula };
+      localStorage.setItem("limpeza_session", JSON.stringify(session));
+      document.getElementById("register-form").reset();
+      await enterApp(session);
     });
 
-    document.getElementById("logout-btn").addEventListener("click", async () => {
-      await supabaseClient.auth.signOut();
+    document.getElementById("logout-btn").addEventListener("click", () => {
       document.getElementById("leader-select").disabled = false;
       localStorage.removeItem("limpeza_leader");
+      localStorage.removeItem("limpeza_session");
       showLogin();
     });
 
-    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
-      if (session) await enterApp(session);
-      else await showLogin();
-    });
-
-    supabaseClient.auth.getSession().then(({ data }) => {
-      if (data.session) enterApp(data.session);
-      else showLogin();
-    });
+    const savedSessionRaw = localStorage.getItem("limpeza_session");
+    if (savedSessionRaw) {
+      try {
+        const savedSession = JSON.parse(savedSessionRaw);
+        if (savedSession?.matricula && savedSession?.leaderName) {
+          enterApp(savedSession);
+        } else {
+          localStorage.removeItem("limpeza_session");
+          showLogin();
+        }
+      } catch {
+        localStorage.removeItem("limpeza_session");
+        showLogin();
+      }
+    } else {
+      showLogin();
+    }
   </script>
 </body>
 </html>
