@@ -5,12 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
   <meta name="theme-color" content="#0f172a">
   <title>Execução | Limpeza Técnica</title>
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest-execucao.json">
+  <link rel="apple-touch-icon" href="icon-verzani-sandrini-512.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
   <script src="config.js"></script>
   <link rel="stylesheet" href="brand.css">
 </head>
@@ -41,6 +43,7 @@
           <input id="date-to" type="date" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base">
         </label>
       </div>
+      <button id="report-btn" type="button" class="mt-3 min-h-12 w-full rounded-xl bg-slate-900 px-4 py-3 font-bold text-white">Retirar relatório</button>
     </section>
 
     <section id="quick-add-panel" class="mt-3 hidden rounded-xl border border-sky-200 bg-white p-4 shadow-sm">
@@ -188,6 +191,203 @@
             : String(row.supervisor || "").trim().toLocaleLowerCase("pt-BR") === supervisor.trim().toLocaleLowerCase("pt-BR"))) &&
         (ignoreStatus || !activeStatus || row.status === activeStatus)
       );
+    }
+
+    function reportDateLabel(value) {
+      if (!value) return "-";
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+    }
+
+    async function imageForPdf(url) {
+      if (!url) return null;
+      try {
+        const response = await fetch(url, { mode: "cors" });
+        if (!response.ok) return null;
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        try {
+          const image = await new Promise((resolve, reject) => {
+            const element = new Image();
+            element.onload = () => resolve(element);
+            element.onerror = reject;
+            element.src = objectUrl;
+          });
+          const canvas = document.createElement("canvas");
+          const maxWidth = 900;
+          const scale = Math.min(1, maxWidth / Math.max(image.naturalWidth || 1, 1));
+          canvas.width = Math.max(1, Math.round((image.naturalWidth || maxWidth) * scale));
+          canvas.height = Math.max(1, Math.round((image.naturalHeight || maxWidth) * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/jpeg", 0.78);
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      } catch (error) {
+        return null;
+      }
+    }
+
+    async function generatePdfReport() {
+      const leader = document.getElementById("leader-select").value;
+      const turn = document.getElementById("turn-filter").value;
+      const dateFrom = document.getElementById("date-from").value;
+      const dateTo = document.getElementById("date-to").value || dateFrom;
+
+      if (!leader) {
+        toast("Selecione o líder responsável.", "error");
+        document.getElementById("leader-select").focus();
+        return;
+      }
+      if (!turn) {
+        toast("Selecione o turno.", "error");
+        document.getElementById("turn-filter").focus();
+        return;
+      }
+      if (!dateFrom) {
+        toast("Selecione a data inicial.", "error");
+        document.getElementById("date-from").focus();
+        return;
+      }
+      if (!window.jspdf?.jsPDF) {
+        toast("Biblioteca PDF indisponível.", "error");
+        return;
+      }
+
+      const button = document.getElementById("report-btn");
+      button.disabled = true;
+      button.textContent = "Gerando relatório...";
+
+      const rows = getFilteredRows(true).sort((a, b) =>
+        `${a.data_programada}-${a.turno}-${a.ciclo}`.localeCompare(`${b.data_programada}-${b.turno}-${b.ciclo}`, "pt-BR")
+      );
+      const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+      const margin = 12;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      let y = 16;
+
+      const ensureRoom = height => {
+        if (y + height <= pageHeight - 12) return;
+        doc.addPage();
+        y = 16;
+      };
+      const addLines = (lines, fontSize = 9.5) => {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(fontSize);
+        lines.forEach(line => {
+          const wrapped = doc.splitTextToSize(String(line || ""), pageWidth - margin * 2);
+          ensureRoom(wrapped.length * 4.8);
+          wrapped.forEach(text => {
+            doc.text(text, margin, y);
+            y += 4.8;
+          });
+        });
+      };
+
+      doc.setTextColor(0, 60, 73);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(16);
+      doc.text("Verzani e Sandrini - Relatorio Operacional", margin, y);
+      y += 10;
+      doc.setFontSize(10);
+      doc.setTextColor(30, 30, 30);
+      doc.text(`Lider: ${leader}`, margin, y);
+      y += 5;
+      doc.text(`Turno: ${turn}`, margin, y);
+      y += 5;
+      doc.text(`Periodo: ${reportDateLabel(dateFrom)} ate ${reportDateLabel(dateTo)}`, margin, y);
+      y += 8;
+
+      const counts = {
+        Pendente: rows.filter(row => row.status === "Pendente").length,
+        "Em Andamento": rows.filter(row => row.status === "Em Andamento").length,
+        Concluído: rows.filter(row => row.status === "Concluído").length,
+        Bloqueado: rows.filter(row => row.status === "Bloqueado").length
+      };
+      doc.setFillColor(240, 242, 237);
+      doc.roundedRect(margin, y - 4, pageWidth - margin * 2, 18, 3, 3, "F");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text(`Resumo: ${rows.length} atividades | Pendentes: ${counts.Pendente} | Em andamento: ${counts["Em Andamento"]} | Concluidas: ${counts.Concluído} | Bloqueadas: ${counts.Bloqueado}`, margin + 3, y + 3);
+      y += 22;
+
+      if (!rows.length) {
+        addLines(["Nenhuma atividade encontrada para os filtros informados."], 10);
+      } else {
+        for (let index = 0; index < rows.length; index++) {
+          const row = rows[index];
+          ensureRoom(48);
+          doc.setDrawColor(190, 200, 198);
+          doc.line(margin, y - 3, pageWidth - margin, y - 3);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.setTextColor(0, 149, 158);
+          doc.text(`Ciclo ${row.codigo_ciclo || row.ciclo || "-"} - ${row.status || "Pendente"}`, margin, y + 2);
+          y += 8;
+          doc.setTextColor(30, 30, 30);
+          addLines([
+            `Atividade: ${row.descricao_atividade || row.atividade || "-"}`,
+            `Data: ${reportDateLabel(row.data_programada)} | Instalacao: ${row.area_local || row.unidade || row.instalacao || "-"}`,
+            `Lider: ${row.lider_responsavel || "-"} | Supervisor: ${row.supervisor || "-"}`,
+            `Inicio: ${row.inicio_real ? formatDateTimePt(row.inicio_real) : "-"} | Conclusao: ${row.fim_real ? formatDateTimePt(row.fim_real) : "-"}`,
+            `MO planejada: ${row.mo_planejada ?? "-"} | MO real: ${row.mo_real ?? "-"} | Media por operacao: ${row.media_por_operacao ?? "-"}`,
+            `Observacao: ${row.observacao || "-"}`
+          ], 9);
+
+          if (row.status === "Bloqueado") {
+            addLines([
+              `Bloqueio: ${row.bloqueio_data_hora ? formatDateTimePt(row.bloqueio_data_hora) : "-"}`,
+              `Responsavel Stellantis: ${row.bloqueio_responsavel || "-"}`,
+              `Local de realocacao da MO: ${row.bloqueio_local_realocacao || "-"}`
+            ], 9);
+          }
+
+          for (const [label, urls] of [
+            ["Fotos antes", Array.isArray(row.fotos_antes) ? row.fotos_antes : []],
+            ["Fotos depois", Array.isArray(row.fotos_depois) ? row.fotos_depois : []]
+          ]) {
+            ensureRoom(12);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9);
+            doc.text(label, margin, y);
+            y += 5;
+            if (!urls.length) {
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(8);
+              doc.text("Nenhuma foto registrada.", margin, y);
+              y += 6;
+              continue;
+            }
+            for (let photoIndex = 0; photoIndex < urls.length; photoIndex++) {
+              if (photoIndex % 2 === 0) ensureRoom(58);
+              const dataUrl = await imageForPdf(urls[photoIndex]);
+              if (!dataUrl) continue;
+              const x = margin + (photoIndex % 2) * 94;
+              doc.addImage(dataUrl, "JPEG", x, y, 82, 52, undefined, "FAST");
+              if (photoIndex % 2 === 1) y += 56;
+            }
+            if (urls.length % 2 === 1) y += 56;
+          }
+          y += 4;
+        }
+      }
+
+      const pageCount = doc.internal.getNumberOfPages();
+      for (let page = 1; page <= pageCount; page++) {
+        doc.setPage(page);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(96, 101, 107);
+        doc.text(`Pagina ${page} de ${pageCount}`, pageWidth - margin - 28, pageHeight - 6);
+      }
+
+      const safeLeader = leader.replace(/[^a-zA-Z0-9_-]/g, "_");
+      const safeTurn = turn.replace(/[^a-zA-Z0-9_-]/g, "_");
+      doc.save(`relatorio_${safeLeader}_${safeTurn}_${dateFrom}_${dateTo}.pdf`);
+      button.disabled = false;
+      button.textContent = "Retirar relatório";
+      toast(`${rows.length} atividade(s) exportada(s).`);
     }
 
     function renderCards() {
@@ -465,6 +665,7 @@
       localStorage.setItem("limpeza_supervisor", event.target.value);
       renderCards();
     });
+    document.getElementById("report-btn").addEventListener("click", generatePdfReport);
     document.getElementById("open-add-form").addEventListener("click", () => {
       const panel = document.getElementById("quick-add-panel");
       panel.classList.remove("hidden");
