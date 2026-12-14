@@ -1,0 +1,26 @@
+{
+  "name": "Verzani e Sandrini - Limpeza Técnica On-Time",
+  "short_name": "Limpeza On-Time",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f0f2ed",
+  "theme_color": "#00959e",
+  "description": "Dashboard On-Time de limpeza técnica industrial da Verzani e Sandrini",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon-verzani-sandrini-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo-verzani-sandrini.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Verzani e Sandrini - Liderança",
+  "short_name": "Liderança",
+  "start_url": "./execucao.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f0f2ed",
+  "theme_color": "#00959e",
+  "description": "Execução e acompanhamento operacional da liderança",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon-verzani-sandrini-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo-verzani-sandrini.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

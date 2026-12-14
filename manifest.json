@@ -1,10 +1,61 @@
 {
-  "name": "Report Operacional de Limpeza",
-  "short_name": "Limpeza Industrial",
+  "name": "Verzani e Sandrini - Limpeza Técnica On-Time",
+  "short_name": "Limpeza On-Time",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f0f2ed",
   "theme_color": "#001e24",
   "description": "Programacao e execucao de limpeza tecnica industrial",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icon-verzani-sandrini-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo-verzani-sandrini.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Limpeza Técnica On-Time",
+      "short_name": "On-Time",
+      "url": "./index.html",
+      "icons": [
+        {
+          "src": "./logo-verzani-sandrini.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Verzani e Sandrini - Liderança",
+      "short_name": "Liderança",
+      "url": "./execucao.html",
+      "icons": [
+        {
+          "src": "./logo-verzani-sandrini.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Verzani e Sandrini - Planejamento",
+      "short_name": "Planejamento",
+      "url": "./programacao.html",
+      "icons": [
+        {
+          "src": "./logo-verzani-sandrini.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    }
+  ]
 }
