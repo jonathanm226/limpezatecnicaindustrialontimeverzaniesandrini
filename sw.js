@@ -1,4 +1,4 @@
-const CACHE = "limpeza-industrial-v1";
+const CACHE = "limpeza-industrial-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -7,7 +7,11 @@ const ASSETS = [
   "./config.js",
   "./brand.css",
   "./logo-verzani-sandrini.svg",
-  "./manifest.json"
+  "./icon-verzani-sandrini-512.png",
+  "./manifest.json",
+  "./manifest-index.json",
+  "./manifest-execucao.json",
+  "./manifest-programacao.json"
 ];
 
 self.addEventListener("install", event => {
