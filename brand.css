@@ -1,0 +1,22 @@
+:root {
+  --brand-navy: #001e24;
+  --brand-teal: #00959e;
+  --brand-teal-dark: #003c49;
+  --brand-orange: #f18014;
+  --brand-cream: #fff9f1;
+  --brand-cloud: #f0f2ed;
+  --brand-mist: #bcc9c8;
+  --brand-text: #1c1b1f;
+  --brand-muted: #60656b;
+}
+
+html, body {
+  font-family: "Open Sans", Arial, sans-serif;
+  color: var(--brand-text);
+}
+
+.brand-logo {
+  height: 48px;
+  width: auto;
+  object-fit: contain;
+}

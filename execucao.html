@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <title>Execução | Limpeza Técnica</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="brand.css">
+</head>
+<body class="min-h-screen bg-slate-100 pb-24 text-slate-900">
+  <header class="sticky top-0 z-20 border-b border-[#d8dedc] bg-white text-[#001e24] shadow-sm">
+    <div class="flex items-center justify-between px-4 py-3">
+      <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo h-11 bg-white px-2">
+      <div class="text-right"><p class="text-[10px] font-bold uppercase tracking-widest text-[#00959e]">Liderança Operacional</p><p id="today-label" class="text-sm font-bold"></p></div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-2xl p-3">
+    <section class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+      <label class="block text-sm font-bold">Meu nome / Líder
+        <select id="leader-select" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Selecione seu nome</option></select>
+      </label>
+      <label class="mt-3 block text-sm font-bold">Turno
+        <select id="turn-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os turnos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select>
+      </label>
+    </section>
+
+    <div id="config-alert" class="mt-3 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"></div>
+    <div id="summary" class="mt-3 hidden grid grid-cols-3 gap-2"></div>
+    <div id="activity-list" class="mt-3 space-y-3"></div>
+    <div id="empty-state" class="mt-10 hidden text-center text-slate-500"><i class="text-3xl">✓</i><p class="mt-2 font-semibold">Nenhuma atividade atribuída.</p></div>
+  </main>
+
+  <nav class="fixed bottom-0 left-0 right-0 z-20 border-t border-slate-800 bg-slate-900 px-4 py-3 text-white">
+    <div class="mx-auto flex max-w-2xl justify-around text-xs"><a href="index.html" class="flex flex-col items-center gap-1"><span>◫</span>Dashboard</a><a href="programacao.html" class="flex flex-col items-center gap-1"><span>＋</span>Planejamento</a></nav>
+  </nav>
+
+  <div id="toast-container" class="fixed right-3 top-20 z-50 flex w-[calc(100%-24px)] max-w-sm flex-col gap-2"></div>
+
+  <script>
+    let allRows = [];
+    let activeOperation = null;
+
+    function toast(message, type = "success") {
+      const el = document.createElement("div");
+      el.className = `rounded-xl border px-4 py-3 text-sm font-bold shadow-xl ${type === "error" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`;
+      el.textContent = message;
+      document.getElementById("toast-container").appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function statusStyle(status) {
+      if (status === "Concluído") return "bg-emerald-100 text-emerald-700";
+      if (status === "Em Andamento") return "bg-sky-100 text-sky-700";
+      if (status === "Bloqueado") return "bg-rose-100 text-rose-700";
+      return "bg-amber-100 text-amber-700";
+    }
+
+    function fillLeaders() {
+      const select = document.getElementById("leader-select");
+      const saved = localStorage.getItem("limpeza_leader") || "";
+      const leaders = [...new Set(allRows.map(row => row.lider_responsavel).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, "pt-BR"));
+      select.innerHTML = '<option value="">Selecione seu nome</option>';
+      leaders.forEach(name => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+      });
+      if (saved && leaders.includes(saved)) select.value = saved;
+    }
+
+    function getFilteredRows() {
+      const leader = document.getElementById("leader-select").value;
+      const turn = document.getElementById("turn-filter").value;
+      const today = getTodaySaoPaulo();
+      return allRows.filter(row =>
+        row.data_programada === today &&
+        (!leader || row.lider_responsavel === leader) &&
+        (!turn || row.turno === turn)
+      );
+    }
+
+    function renderCards() {
+      const rows = getFilteredRows();
+      const leader = document.getElementById("leader-select").value;
+      const summary = document.getElementById("summary");
+      summary.classList.toggle("hidden", !leader);
+      if (leader) {
+        summary.innerHTML = [
+          ["Pendentes", rows.filter(r => r.status === "Pendente").length, "text-amber-600"],
+          ["Andamento", rows.filter(r => r.status === "Em Andamento").length, "text-sky-600"],
+          ["Concluídas", rows.filter(r => r.status === "Concluído").length, "text-emerald-600"]
+        ].map(([label, count, color]) => `<div class="rounded-xl border border-slate-200 bg-white p-3 text-center"><strong class="block text-xl ${color}">${count}</strong><span class="text-[11px] text-slate-500">${label}</span></div>`).join("");
+      }
+
+      document.getElementById("empty-state").classList.toggle("hidden", !leader || rows.length > 0);
+      const list = document.getElementById("activity-list");
+      list.innerHTML = rows.map(row => {
+        const action = row.status === "Pendente"
+          ? `<button data-action="start" data-id="${row.id}" class="action-btn min-h-14 w-full rounded-xl bg-sky-600 px-4 py-4 text-base font-bold text-white">Iniciar Atividade</button>`
+          : row.status === "Em Andamento"
+          ? `<button data-action="complete" data-id="${row.id}" class="action-btn min-h-14 w-full rounded-xl bg-emerald-600 px-4 py-4 text-base font-bold text-white">Concluir Atividade</button>`
+          : `<button disabled class="min-h-14 w-full rounded-xl bg-slate-200 px-4 py-4 text-base font-bold text-slate-500">${row.status === "Concluído" ? "Atividade Concluída" : "Atividade Bloqueada"}</button>`;
+        return `
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div class="flex items-start justify-between gap-3">
+              <div><p class="text-xs font-bold uppercase tracking-wide text-sky-600">${escapeHtml(row.turno)} · ${escapeHtml(row.ciclo)}</p><h2 class="mt-1 text-lg font-bold">${escapeHtml(row.instalacao)}</h2></div>
+              <span class="rounded-full px-2 py-1 text-xs font-bold ${statusStyle(row.status)}">${escapeHtml(row.status)}</span>
+            </div>
+            <p class="mt-3 text-sm leading-relaxed">${escapeHtml(row.atividade)}</p>
+            ${row.mo_planejada ? `<p class="mt-2 text-xs text-slate-500">MO planejada: ${escapeHtml(row.mo_planejada)} pessoa(s)</p>` : ""}
+            ${row.mo_real ? `<p class="text-xs text-slate-500">MO real: ${escapeHtml(row.mo_real)} pessoa(s) · Média por operação: ${escapeHtml(row.media_por_operacao ?? row.mo_real)}</p>` : ""}
+            ${row.inicio_real ? `<p class="mt-2 text-xs text-slate-500">Início: ${formatDateTimePt(row.inicio_real)}</p>` : ""}
+            ${row.fim_real ? `<p class="text-xs text-slate-500">Fim: ${formatDateTimePt(row.fim_real)}</p>` : ""}
+            <div class="mt-4">${action}</div>
+            ${row.status === "Pendente" ? `
+              <div class="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-3">
+                <label class="text-xs font-bold">MO real por frente de trabalho
+                  <input id="mo-real-${row.id}" type="number" min="1" step="1" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Número de pessoas" value="${escapeHtml(row.mo_real || "")}">
+                </label>
+                <label class="mt-3 block text-xs font-bold">Fotos do antes (exatamente 5)
+                  <input id="before-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
+                </label>
+              </div>` : ""}
+            ${row.status === "Em Andamento" ? `
+              <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+                <label class="text-xs font-bold">Fotos do depois (exatamente 5)
+                  <input id="after-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
+                </label>
+              </div>` : ""}
+            ${row.status === "Concluído" ? `
+              <p class="mt-3 text-xs text-slate-500">Fotos antes: ${(row.fotos_antes || []).length}/5 · Fotos depois: ${(row.fotos_depois || []).length}/5</p>` : ""}
+            ${row.status !== "Concluído" ? `
+              <div class="mt-3 rounded-xl border border-slate-200 p-3">
+                <label class="text-xs font-bold">Observação / Impedimento
+                  <textarea id="obs-${row.id}" rows="2" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Ex.: Área não liberada pela produção">${escapeHtml(row.observacao || "")}</textarea>
+                </label>
+                <button data-action="block" data-id="${row.id}" class="action-btn mt-2 min-h-12 w-full rounded-lg border border-rose-300 bg-rose-50 px-3 py-3 font-bold text-rose-700">Bloquear / Não Liberado</button>
+              </div>` : ""}
+          </article>`;
+      }).join("");
+
+      document.querySelectorAll(".action-btn").forEach(button =>
+        button.addEventListener("click", () => runAction(button.dataset.action, button.dataset.id, button))
+      );
+    }
+
+    async function runAction(action, id, button) {
+      if (activeOperation === id) return;
+      activeOperation = id;
+      const original = button.textContent;
+      button.disabled = true;
+      button.textContent = "Processando...";
+      const payload = {};
+      if (action === "start") {
+        const moInput = document.getElementById(`mo-real-${id}`);
+        const moReal = Number(moInput?.value);
+        const beforeFiles = Array.from(document.getElementById(`before-${id}`)?.files || []);
+        if (!moReal || moReal < 1) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Informe o número real de pessoas.", "error");
+          moInput?.focus();
+          return;
+        }
+        if (beforeFiles.length !== 5) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Selecione exatamente 5 fotos do antes.", "error");
+          document.getElementById(`before-${id}`)?.focus();
+          return;
+        }
+        const beforeUrls = await uploadPhotos(id, "antes", beforeFiles);
+        if (!beforeUrls) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
+        payload.status = "Em Andamento";
+        payload.inicio_real = isoNow();
+        payload.mo_real = moReal;
+        payload.media_por_operacao = moReal;
+        payload.fotos_antes = beforeUrls;
+      } else if (action === "complete") {
+        const afterFiles = Array.from(document.getElementById(`after-${id}`)?.files || []);
+        if (afterFiles.length !== 5) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Selecione exatamente 5 fotos do depois.", "error");
+          document.getElementById(`after-${id}`)?.focus();
+          return;
+        }
+        const afterUrls = await uploadPhotos(id, "depois", afterFiles);
+        if (!afterUrls) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
+        payload.status = "Concluído";
+        payload.fim_real = isoNow();
+        payload.fotos_depois = afterUrls;
+        const row = allRows.find(item => item.id === id);
+        payload.observacao = row?.observacao || null;
+      } else if (action === "block") {
+        const observation = document.getElementById(`obs-${id}`)?.value.trim();
+        if (!observation) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Informe uma justificativa.", "error");
+          document.getElementById(`obs-${id}`)?.focus();
+          return;
+        }
+        payload.status = "Bloqueado";
+        payload.observacao = observation;
+      }
+
+      if (action !== "block" && document.getElementById(`obs-${id}`)) {
+        payload.observacao = document.getElementById(`obs-${id}`).value.trim() || null;
+      }
+
+      const { error } = await supabaseClient.from(TABLE_NAME).update(payload).eq("id", id);
+      activeOperation = null;
+      if (error) {
+        button.disabled = false;
+        button.textContent = original;
+        toast(error.message, "error");
+        return;
+      }
+      toast(action === "start" ? "Atividade iniciada." : action === "complete" ? "Atividade concluída." : "Atividade bloqueada.");
+      await loadRows();
+    }
+
+    async function uploadPhotos(id, phase, files) {
+      const urls = [];
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = `${id}/${phase}/${Date.now()}-${index + 1}-${safeName}`;
+        const { error } = await supabaseClient.storage.from(PHOTO_BUCKET).upload(path, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type || "image/jpeg"
+        });
+        if (error) {
+          toast(`Erro ao enviar foto ${index + 1}: ${error.message}`, "error");
+          return null;
+        }
+        const { data } = supabaseClient.storage.from(PHOTO_BUCKET).getPublicUrl(path);
+        urls.push(data.publicUrl);
+      }
+      return urls;
+    }
+
+    async function loadRows() {
+      if (!supabaseClient) {
+        document.getElementById("config-alert").textContent = "Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo config.js.";
+        document.getElementById("config-alert").classList.remove("hidden");
+        return;
+      }
+      const { data, error } = await supabaseClient.from(TABLE_NAME).select("*").order("turno").order("instalacao");
+      if (error) { toast(error.message, "error"); return; }
+      allRows = data || [];
+      fillLeaders();
+      renderCards();
+    }
+
+    document.getElementById("leader-select").addEventListener("change", event => {
+      localStorage.setItem("limpeza_leader", event.target.value);
+      renderCards();
+    });
+    document.getElementById("turn-filter").addEventListener("change", renderCards);
+    document.getElementById("today-label").textContent = formatDatePt(getTodaySaoPaulo());
+
+    if (supabaseClient) {
+      supabaseClient.channel("limpeza-execucao")
+        .on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, loadRows)
+        .subscribe();
+    }
+
+    loadRows();
+  </script>
+</body>
+</html>

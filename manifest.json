@@ -1,0 +1,10 @@
+{
+  "name": "Report Operacional de Limpeza",
+  "short_name": "Limpeza Industrial",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0f2ed",
+  "theme_color": "#001e24",
+  "description": "Programacao e execucao de limpeza tecnica industrial",
+  "icons": []
+}

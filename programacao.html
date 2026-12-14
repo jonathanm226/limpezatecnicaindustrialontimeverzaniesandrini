@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planejamento | Limpeza Técnica</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="brand.css">
+</head>
+<body class="min-h-screen bg-slate-100 text-slate-800">
+  <header class="border-b border-slate-200 bg-white">
+    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
+      <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
+      <nav class="flex gap-2 text-sm"><a href="index.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Dashboard</a><a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a></nav>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl p-4 md:p-6">
+    <div id="login-panel" class="mx-auto mt-16 max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+      <h1 class="text-xl font-bold">Acesso do Planejamento</h1>
+      <p class="mt-1 text-sm text-slate-500">Informe a chave de acesso.</p>
+      <input id="access-key" type="password" class="mt-5 w-full rounded-lg border border-slate-300 px-4 py-3" placeholder="Chave de acesso">
+      <button id="login-btn" class="mt-3 w-full rounded-lg bg-sky-600 px-4 py-3 font-bold text-white">Entrar</button>
+      <p id="login-error" class="mt-3 hidden text-sm text-rose-600"></p>
+    </div>
+
+    <div id="app" class="hidden">
+      <div class="mb-5 flex items-end justify-between gap-3">
+        <div><p class="text-xs font-bold uppercase tracking-widest text-sky-600">Planejamento</p><h1 class="mt-1 text-2xl font-bold">Programação de Limpeza</h1></div>
+        <button id="logout-btn" class="text-sm text-slate-500 hover:text-slate-800">Sair</button>
+      </div>
+
+      <section class="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
+        <form id="activity-form" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <input type="hidden" id="record-id">
+          <h2 id="form-title" class="mb-4 font-bold">Cadastrar atividade</h2>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <label class="text-sm font-semibold">Data programada<input id="data_programada" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
+            <label class="text-sm font-semibold">Turno<select id="turno" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select></label>
+            <label class="text-sm font-semibold">Código do ciclo<input id="codigo_ciclo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 4020"></label>
+            <label class="text-sm font-semibold">Unidade<input id="unidade" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: MONTAGEM"></label>
+            <label class="text-sm font-semibold">Área / local<input id="area_local" list="areas" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: MONTAGEM"></label>
+            <datalist id="areas"><option>MONTAGEM</option><option>FUNILARIA</option><option>Estufas</option><option>Cabine de Pintura</option><option>Usinagem</option></datalist>
+            <label class="text-sm font-semibold">Descrição da atividade<textarea id="atividade" required rows="3" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Descrição completa da limpeza"></textarea></label>
+            <label class="text-sm font-semibold">Localização física do ativo<input id="localizacao_ativo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: MONTAGEM"></label>
+            <label class="text-sm font-semibold">Frequência (dias)<input id="frequencia" type="number" min="1" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 7"></label>
+            <label class="text-sm font-semibold">Criticidade<select id="criticidade" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>A</option><option>B</option><option>C</option></select></label>
+            <label class="text-sm font-semibold">UTE<input id="ute" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 8300"></label>
+            <label class="text-sm font-semibold">Tipo<select id="tipo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>TÉCNICA</option><option>ESTÉTICA</option></select></label>
+            <label class="text-sm font-semibold">Cenário<select id="cenario" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>COM PRODUÇÃO</option><option>SEM PRODUÇÃO</option></select></label>
+            <label class="text-sm font-semibold">MO planejada<input id="mo_planejada" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 4"></label>
+            <label class="text-sm font-semibold sm:col-span-2">Líder responsável<input id="lider_responsavel" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nome do líder"></label>
+          </div>
+          <div class="mt-5 flex gap-2"><button id="save-btn" type="submit" class="rounded-lg bg-sky-600 px-5 py-3 font-bold text-white">Salvar atividade</button><button id="cancel-edit" type="button" class="hidden rounded-lg border border-slate-300 px-5 py-3">Cancelar edição</button></div>
+        </form>
+
+        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 class="font-bold">Importação em lote</h2>
+          <p class="mt-1 text-xs text-slate-500">Cole CSV/planilha separado por ponto e vírgula ou tabulação. Aceita cabeçalhos da base ou a sequência: índice; ciclo; unidade; área; descrição; localização; frequência; criticidade; UTE; tipo; turno; cenário; data; líder; MO.</p>
+          <textarea id="bulk-text" rows="9" class="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="4020;4020;MONTAGEM;MONTAGEM;Limpeza luminárias;MONTAGEM;7;C;8300;TÉCNICA;3º;SEM PRODUÇÃO;2026-12-12;Rafael;4"></textarea>
+          <input id="csv-file" type="file" accept=".csv,text/csv,.txt" class="mt-3 block w-full text-sm">
+          <button id="bulk-btn" class="mt-3 w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white">Importar itens</button>
+        </section>
+      </section>
+
+      <section class="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div class="flex items-center justify-between border-b px-4 py-3"><h2 class="font-bold">Itens programados</h2><span id="list-count" class="text-xs text-slate-500"></span></div>
+        <div class="overflow-x-auto"><table class="w-full min-w-[900px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Turno</th><th class="px-4 py-3">Instalação</th><th class="px-4 py-3">Atividade</th><th class="px-4 py-3">Ciclo</th><th class="px-4 py-3">Líder</th><th class="px-4 py-3">MO planejada / real / média</th><th class="px-4 py-3">Ações</th></tr></thead><tbody id="planning-rows"></tbody></table></div>
+      </section>
+    </div>
+  </main>
+  <div id="toast-container" class="fixed right-4 top-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    let planningRows = [];
+
+    function toast(message, type = "success") {
+      const toast = document.createElement("div");
+      toast.className = `rounded-lg border px-4 py-3 text-sm font-semibold shadow-lg ${type === "error" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`;
+      toast.textContent = message;
+      document.getElementById("toast-container").appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function setLoading(button, loading, text) {
+      button.disabled = loading;
+      button.textContent = loading ? "Processando..." : text;
+    }
+
+    function escapeHtml(value) {
+      const div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function openApp() {
+      document.getElementById("login-panel").classList.add("hidden");
+      document.getElementById("app").classList.remove("hidden");
+      document.getElementById("data_programada").value = getTodaySaoPaulo();
+      loadRows();
+    }
+
+    document.getElementById("login-btn").addEventListener("click", () => {
+      const key = document.getElementById("access-key").value;
+      if (key !== PLANNING_KEY) {
+        const error = document.getElementById("login-error");
+        error.textContent = "Chave inválida.";
+        error.classList.remove("hidden");
+        return;
+      }
+      sessionStorage.setItem("planning_access", "true");
+      openApp();
+    });
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      sessionStorage.removeItem("planning_access");
+      location.reload();
+    });
+    if (sessionStorage.getItem("planning_access") === "true") openApp();
+
+    async function loadRows() {
+      if (!supabaseClient) { toast("Configure o Supabase em config.js", "error"); return; }
+      const { data, error } = await supabaseClient.from(TABLE_NAME).select("*").order("data_programada", { ascending: false }).order("created_at", { ascending: false });
+      if (error) { toast(error.message, "error"); return; }
+      planningRows = data || [];
+      document.getElementById("list-count").textContent = `${planningRows.length} registro(s)`;
+      document.getElementById("planning-rows").innerHTML = planningRows.map(row => `
+        <tr class="border-t"><td class="px-4 py-3">${formatDatePt(row.data_programada)}</td><td class="px-4 py-3">${escapeHtml(row.turno)}</td><td class="px-4 py-3">${escapeHtml(row.unidade || row.instalacao)}</td><td class="max-w-xs px-4 py-3">${escapeHtml(row.descricao_atividade || row.atividade)}</td><td class="px-4 py-3">${escapeHtml(row.codigo_ciclo || row.ciclo)}</td><td class="px-4 py-3">${escapeHtml(row.lider_responsavel)}</td><td class="px-4 py-3">${escapeHtml(row.mo_planejada)} / ${escapeHtml(row.mo_real ?? "-")} / ${escapeHtml(row.media_por_operacao ?? "-")}</td><td class="px-4 py-3"><button onclick="editRow('${row.id}')" class="mr-2 text-sky-700">Editar</button><button onclick="deleteRow('${row.id}')" class="text-rose-700">Excluir</button></td></tr>`).join("");
+    }
+
+    document.getElementById("activity-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = document.getElementById("save-btn");
+      setLoading(button, true, "Salvar atividade");
+      const id = document.getElementById("record-id").value;
+      const payload = {
+        data_programada: document.getElementById("data_programada").value,
+        turno: document.getElementById("turno").value,
+        instalacao: document.getElementById("area_local").value.trim(),
+        atividade: document.getElementById("atividade").value.trim(),
+        ciclo: document.getElementById("codigo_ciclo").value.trim() || null,
+        lider_responsavel: document.getElementById("lider_responsavel").value.trim(),
+        codigo_ciclo: document.getElementById("codigo_ciclo").value.trim() || null,
+        unidade: document.getElementById("unidade").value.trim(),
+        area_local: document.getElementById("area_local").value.trim(),
+        descricao_atividade: document.getElementById("atividade").value.trim(),
+        localizacao_ativo: document.getElementById("localizacao_ativo").value.trim() || null,
+        frequencia: Number(document.getElementById("frequencia").value) || null,
+        criticidade: document.getElementById("criticidade").value || null,
+        ute: document.getElementById("ute").value.trim() || null,
+        tipo: document.getElementById("tipo").value || null,
+        cenario: document.getElementById("cenario").value,
+        mo_planejada: Number(document.getElementById("mo_planejada").value) || null
+      };
+      const query = id
+        ? supabaseClient.from(TABLE_NAME).update(payload).eq("id", id)
+        : supabaseClient.from(TABLE_NAME).insert(payload);
+      const { error } = await query;
+      setLoading(button, false, "Salvar atividade");
+      if (error) { toast(error.message, "error"); return; }
+      toast(id ? "Atividade atualizada." : "Atividade cadastrada.");
+      resetForm();
+      await loadRows();
+    });
+
+    function resetForm() {
+      document.getElementById("activity-form").reset();
+      document.getElementById("record-id").value = "";
+      document.getElementById("data_programada").value = getTodaySaoPaulo();
+      document.getElementById("form-title").textContent = "Cadastrar atividade";
+      document.getElementById("cancel-edit").classList.add("hidden");
+    }
+    document.getElementById("cancel-edit").addEventListener("click", resetForm);
+
+    function editRow(id) {
+      const row = planningRows.find(item => item.id === id);
+      if (!row) return;
+      document.getElementById("record-id").value = row.id;
+      document.getElementById("data_programada").value = row.data_programada;
+      document.getElementById("turno").value = row.turno;
+      document.getElementById("codigo_ciclo").value = row.codigo_ciclo || row.ciclo || "";
+      document.getElementById("unidade").value = row.unidade || row.instalacao || "";
+      document.getElementById("area_local").value = row.area_local || row.instalacao || "";
+      document.getElementById("atividade").value = row.descricao_atividade || row.atividade || "";
+      document.getElementById("localizacao_ativo").value = row.localizacao_ativo || "";
+      document.getElementById("frequencia").value = row.frequencia || "";
+      document.getElementById("criticidade").value = row.criticidade || "";
+      document.getElementById("ute").value = row.ute || "";
+      document.getElementById("tipo").value = row.tipo || "";
+      document.getElementById("cenario").value = row.cenario || "";
+      document.getElementById("mo_planejada").value = row.mo_planejada || "";
+      document.getElementById("lider_responsavel").value = row.lider_responsavel;
+      document.getElementById("form-title").textContent = "Editar atividade";
+      document.getElementById("cancel-edit").classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    async function deleteRow(id) {
+      if (!confirm("Excluir esta atividade programada?")) return;
+      const { error } = await supabaseClient.from(TABLE_NAME).delete().eq("id", id);
+      if (error) { toast(error.message, "error"); return; }
+      toast("Atividade excluída.");
+      await loadRows();
+    }
+
+    document.getElementById("csv-file").addEventListener("change", async event => {
+      const file = event.target.files[0];
+      if (file) document.getElementById("bulk-text").value = await file.text();
+    });
+
+    function parseBulkText(text) {
+      const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      if (!lines.length) return [];
+      const separatorFor = line => line.includes("\t") ? "\t" : line.includes(";") ? ";" : ",";
+      const firstParts = lines[0].split(separatorFor(lines[0])).map(part => part.trim().replace(/^"|"$/g, "").toLowerCase());
+      const hasHeader = firstParts.some(part => /ciclo|unidade|atividade|lider|frequencia|frequência|data|turno|ute|mo/i.test(part));
+      const dataLines = hasHeader ? lines.slice(1) : lines;
+      return dataLines.map(line => {
+        const separator = separatorFor(line);
+        const parts = line.split(separator).map(part => part.trim().replace(/^"|"$/g, ""));
+        if (parts.length < 6) return null;
+        let values;
+        if (hasHeader) {
+          values = {};
+          firstParts.forEach((header, index) => values[header] = parts[index]?.trim() || "");
+          const get = (...names) => names.map(name => values[name]).find(Boolean) || "";
+          const turnRaw = get("turno");
+          const moRaw = get("mo");
+          const dataRaw = get("data");
+          return {
+            data_programada: normalizeImportDate(dataRaw),
+            turno: normalizeTurno(turnRaw),
+            instalacao: get("unidade", "instalação", "instalacao", "area / local", "área / local"),
+            atividade: get("descrição da atividade", "descricao da atividade", "atividade"),
+            ciclo: get("ciclo"),
+            lider_responsavel: get("lider", "líder"),
+            codigo_ciclo: get("ciclo"),
+            unidade: get("unidade"),
+            area_local: get("area / local", "área / local"),
+            descricao_atividade: get("descrição da atividade", "descricao da atividade", "atividade"),
+            localizacao_ativo: get("localização fisica do ativo", "localizacao fisica do ativo"),
+            frequencia: Number(get("frequencia", "frequência")) || null,
+            criticidade: get("criticidade") || null,
+            ute: get("ute") || null,
+            tipo: get("tipo") || null,
+            cenario: get("cenário", "cenario") || null,
+            mo_planejada: Number(moRaw) || null,
+            status: "Pendente",
+            observacao: null
+          };
+        }
+        const turno = normalizeTurno(parts[10] || "");
+        return {
+          data_programada: normalizeImportDate(parts[12]),
+          turno,
+          instalacao: parts[3] || parts[2],
+          atividade: parts[4],
+          ciclo: parts[1] || null,
+          lider_responsavel: parts[13],
+          codigo_ciclo: parts[1] || null,
+          unidade: parts[2] || null,
+          area_local: parts[3] || null,
+          descricao_atividade: parts[4],
+          localizacao_ativo: parts[5] || null,
+          frequencia: Number(parts[6]) || null,
+          criticidade: parts[7] || null,
+          ute: parts[8] || null,
+          tipo: parts[9] || null,
+          cenario: parts[11] || null,
+          mo_planejada: Number(parts[14]) || null,
+          status: "Pendente",
+          observacao: null
+        };
+      }).filter(Boolean);
+    }
+
+    function normalizeTurno(value) {
+      if (!value) return "";
+      if (/1/.test(value)) return "1º Turno";
+      if (/2/.test(value)) return "2º Turno";
+      if (/3/.test(value)) return "3º Turno";
+      if (/adm/i.test(value)) return "ADM";
+      return value;
+    }
+
+    function normalizeImportDate(value) {
+      if (!value) return "";
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+      const match = value.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+      return match ? `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}` : value;
+    }
+
+    document.getElementById("bulk-btn").addEventListener("click", async () => {
+      if (!supabaseClient) { toast("Configure o Supabase em config.js", "error"); return; }
+      const payload = parseBulkText(document.getElementById("bulk-text").value);
+      if (!payload.length) { toast("Nenhum item válido encontrado.", "error"); return; }
+      const button = document.getElementById("bulk-btn");
+      setLoading(button, true, "Importar itens");
+      const { error } = await supabaseClient.from(TABLE_NAME).insert(payload);
+      setLoading(button, false, "Importar itens");
+      if (error) { toast(error.message, "error"); return; }
+      document.getElementById("bulk-text").value = "";
+      toast(`${payload.length} atividade(s) importada(s).`);
+      await loadRows();
+    });
+  </script>
+</body>
+</html>

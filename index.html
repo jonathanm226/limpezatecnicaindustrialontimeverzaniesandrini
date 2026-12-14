@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0f172a">
+  <title>On-Time | Limpeza Técnica Industrial</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="config.js"></script>
+  <link rel="stylesheet" href="brand.css">
+</head>
+<body class="min-h-screen bg-[#f0f2ed] text-[#1c1b1f]">
+  <header class="border-b border-[#d8dedc] bg-white shadow-sm">
+    <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+      <div class="flex items-center gap-3">
+        <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
+        <div>        <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#00959e]">Report Operacional</p><h1 class="mt-1 text-base font-bold text-[#001e24] md:text-2xl">Limpeza Técnica Industrial — On-Time</h1></div>
+      </div>
+      <nav class="flex shrink-0 gap-2 text-sm"><a href="programacao.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Planejamento</a><a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a></nav>
+    </div>
+  </header>
+  <main class="mx-auto max-w-[1500px] p-4 md:p-8">
+    <div id="config-alert" class="mb-4 hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></div>
+    <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Total Programado</p><strong id="kpi-total" class="mt-2 block text-3xl text-[#001e24]">0</strong></article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Em Andamento</p><strong id="kpi-progress" class="mt-2 block text-3xl text-[#00959e]">0</strong></article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Concluídas</p><strong id="kpi-complete" class="mt-2 block text-3xl text-[#00959e]">0</strong></article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Pendentes</p><strong id="kpi-pending" class="mt-2 block text-3xl text-[#f18014]">0</strong></article>
+      <article class="col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm lg:col-span-1"><p class="text-xs text-[#60656b]">Aderência / Conclusão</p><strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong></article>
+    </section>
+    <section class="mb-5 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <label class="text-xs text-[#60656b]">Data<input id="filter-date" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
+        <label class="text-xs text-[#60656b]">Turno<select id="filter-turn" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select></label>
+        <label class="text-xs text-[#60656b]">Instalação / Área<select id="filter-area" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todas</option></select></label>
+        <label class="text-xs text-[#60656b]">Líder Responsável<select id="filter-leader" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option></select></label>
+        <label class="text-xs text-[#60656b]">Status<select id="filter-status" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option><option>Pendente</option><option>Em Andamento</option><option>Concluído</option><option>Bloqueado</option></select></label>
+        <button id="clear-filters" class="mt-auto rounded-lg border border-[#bcc9c8] px-3 py-2 text-sm font-bold text-[#003c49] hover:bg-[#f0f2ed]">Limpar filtros</button>
+      </div>
+    </section>
+    <section class="mb-5 grid gap-4 lg:grid-cols-2">
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><h2 class="mb-3 text-sm font-bold text-[#001e24]">Progresso por Turno</h2><canvas id="turn-chart" height="210"></canvas></article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><h2 class="mb-3 text-sm font-bold text-[#001e24]">Status Geral</h2><canvas id="status-chart" height="210"></canvas></article>
+    </section>
+    <section class="overflow-hidden rounded-xl border border-[#d8dedc] bg-white shadow-sm">
+      <div class="flex items-center justify-between border-b border-[#d8dedc] px-4 py-3"><h2 class="font-bold text-[#001e24]">Tabela Detalhada On-Time</h2><span id="row-count" class="text-xs text-[#60656b]"></span></div>
+      <div class="overflow-x-auto"><table class="w-full min-w-[1100px] text-left text-sm"><thead class="bg-[#f0f2ed] text-xs uppercase text-[#60656b]"><tr><th class="px-4 py-3">Instalação</th><th class="px-4 py-3">Atividade</th><th class="px-4 py-3">Ciclo</th><th class="px-4 py-3">Turno</th><th class="px-4 py-3">Líder</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Início Real</th><th class="px-4 py-3">Conclusão Real</th><th class="px-4 py-3">Observações</th></tr></thead><tbody id="data-rows"></tbody></table></div>
+      <div id="loading" class="px-4 py-10 text-center text-[#60656b]">Carregando programação...</div>
+    </section>
+  </main>
+  <script>
+    let allRows=[], turnChart, statusChart;
+    const badge={"Pendente":"bg-amber-500/15 text-amber-300 border border-amber-500/30","Em Andamento":"bg-sky-500/15 text-sky-300 border border-sky-500/30","Concluído":"bg-emerald-500/15 text-emerald-300 border border-emerald-500/30","Bloqueado":"bg-rose-500/15 text-rose-300 border border-rose-500/30"};
+    function escapeHtml(v){const d=document.createElement("div");d.textContent=v??"";return d.innerHTML}
+    function unique(field){return [...new Set(allRows.map(r=>r[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
+    function fillOptions(){
+      [["filter-area","instalacao"],["filter-leader","lider_responsavel"]].forEach(([id,field])=>{const s=document.getElementById(id),v=s.value;const label=id==="filter-area"?"Todas":"Todos";s.innerHTML=`<option value="">${label}</option>`;unique(field).forEach(x=>s.add(new Option(x,x)));s.value=v});
+    }
+    function filtered(){
+      const v=id=>document.getElementById(id).value;
+      return allRows.filter(r=>(!v("filter-date")||r.data_programada===v("filter-date"))&&(!v("filter-turn")||r.turno===v("filter-turn"))&&(!v("filter-area")||r.instalacao===v("filter-area"))&&(!v("filter-leader")||r.lider_responsavel===v("filter-leader"))&&(!v("filter-status")||r.status===v("filter-status")));
+    }
+    function render(){
+      const rows=filtered(),total=rows.length,complete=rows.filter(r=>r.status==="Concluído").length;
+      document.getElementById("kpi-total").textContent=total;
+      document.getElementById("kpi-progress").textContent=rows.filter(r=>r.status==="Em Andamento").length;
+      document.getElementById("kpi-complete").textContent=complete;
+      document.getElementById("kpi-pending").textContent=rows.filter(r=>r.status==="Pendente").length;
+      document.getElementById("kpi-rate").textContent=(total?Math.round(complete/total*100):0)+"%";
+      document.getElementById("row-count").textContent=rows.length+" registro(s)";
+      document.getElementById("data-rows").innerHTML=rows.map(r=>`<tr class="border-t border-slate-800"><td class="px-4 py-3 font-semibold">${escapeHtml(r.instalacao)}</td><td class="px-4 py-3">${escapeHtml(r.atividade)}</td><td class="px-4 py-3">${escapeHtml(r.ciclo)}</td><td class="px-4 py-3">${escapeHtml(r.turno)}</td><td class="px-4 py-3">${escapeHtml(r.lider_responsavel)}</td><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs ${badge[r.status]||""}">${escapeHtml(r.status)}</span></td><td class="px-4 py-3">${formatDateTimePt(r.inicio_real)}</td><td class="px-4 py-3">${formatDateTimePt(r.fim_real)}</td><td class="max-w-xs px-4 py-3 text-slate-300">${escapeHtml(r.observacao||"-")}</td></tr>`).join("");
+      const turns=["1º Turno","2º Turno","3º Turno","ADM"];
+      const turnData=turns.map(t=>{const x=rows.filter(r=>r.turno===t);return x.length?Math.round(x.filter(r=>r.status==="Concluído").length/x.length*100):0});
+      const statusCounts=["Pendente","Em Andamento","Concluído","Bloqueado"].map(s=>rows.filter(r=>r.status===s).length);
+      turnChart?.destroy();turnChart=new Chart(document.getElementById("turn-chart"),{type:"bar",data:{labels:turns,datasets:[{label:"% Concluído",data:turnData,backgroundColor:["#00959e","#003c49","#f18014","#bcc9c8"],borderRadius:6}]},options:{scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+"%",color:"#60656b"},grid:{color:"#e4e7e5"}},x:{ticks:{color:"#60656b"},grid:{display:false}}},plugins:{legend:{display:false}}}});
+      statusChart?.destroy();statusChart=new Chart(document.getElementById("status-chart"),{type:"doughnut",data:{labels:["Pendente","Em Andamento","Concluído","Bloqueado"],datasets:[{data:statusCounts,backgroundColor:["#f18014","#00959e","#003c49","#bcc9c8"],borderWidth:0}]},options:{cutout:"65%",plugins:{legend:{position:"bottom",labels:{color:"#60656b"}}}}});
+    }
+    async function load(){
+      if(!isSupabaseConfigured){document.getElementById("loading").textContent="Aguardando configuração do Supabase.";document.getElementById("config-alert").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo config.js.";document.getElementById("config-alert").classList.remove("hidden");return}
+      const {data,error}=await supabaseClient.from(TABLE_NAME).select("*").order("data_programada",{ascending:false}).order("created_at",{ascending:false});
+      if(error){document.getElementById("loading").textContent="Erro ao carregar: "+error.message;return}
+      allRows=data||[];fillOptions();document.getElementById("loading").classList.add("hidden");render();
+    }
+    ["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
+    document.getElementById("clear-filters").addEventListener("click",()=>{["filter-date","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).value="");render()});
+    document.getElementById("filter-date").value=getTodaySaoPaulo();
+    if(supabaseClient)supabaseClient.channel("limpeza-dashboard").on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},load).subscribe();
+    load();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  </script>
+</body>
+</html>
