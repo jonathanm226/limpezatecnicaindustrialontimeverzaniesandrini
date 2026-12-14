@@ -74,6 +74,9 @@
         <label class="text-xs font-bold">Líder responsável
           <input id="quick-leader" type="text" required class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm" placeholder="Nome do líder">
         </label>
+        <label class="text-xs font-bold">Supervisor responsável pelo turno
+          <input id="quick-supervisor" type="text" required class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm" placeholder="Nome do supervisor">
+        </label>
         <label class="text-xs font-bold">Observação
           <textarea id="quick-observation" rows="2" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3 text-sm" placeholder="Observação inicial"></textarea>
         </label>
@@ -149,13 +152,21 @@
       const supervisors = [...new Set(allRows.map(row => row.supervisor).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, "pt-BR"));
       supervisorSelect.innerHTML = '<option value="">Todos os supervisores</option>';
+      if (allRows.some(row => !row.supervisor)) {
+        const unassigned = document.createElement("option");
+        unassigned.value = "__SEM_SUPERVISOR__";
+        unassigned.textContent = "Sem supervisor cadastrado";
+        supervisorSelect.appendChild(unassigned);
+      }
       supervisors.forEach(name => {
         const option = document.createElement("option");
         option.value = name;
         option.textContent = name;
         supervisorSelect.appendChild(option);
       });
-      if (savedSupervisor && supervisors.includes(savedSupervisor)) {
+      if (savedSupervisor === "__SEM_SUPERVISOR__") {
+        supervisorSelect.value = savedSupervisor;
+      } else if (savedSupervisor && supervisors.includes(savedSupervisor)) {
         supervisorSelect.value = savedSupervisor;
       }
     }
@@ -171,7 +182,10 @@
         (!dateTo || row.data_programada <= dateTo) &&
         (!leader || String(row.lider_responsavel || "").trim().toLocaleLowerCase("pt-BR") === leader.trim().toLocaleLowerCase("pt-BR")) &&
         (!turn || normalizeTurnValue(row.turno) === normalizeTurnValue(turn)) &&
-        (!supervisor || String(row.supervisor || "").trim().toLocaleLowerCase("pt-BR") === supervisor.trim().toLocaleLowerCase("pt-BR")) &&
+        (!supervisor ||
+          (supervisor === "__SEM_SUPERVISOR__"
+            ? !row.supervisor
+            : String(row.supervisor || "").trim().toLocaleLowerCase("pt-BR") === supervisor.trim().toLocaleLowerCase("pt-BR"))) &&
         (ignoreStatus || !activeStatus || row.status === activeStatus)
       );
     }
@@ -458,6 +472,8 @@
       document.getElementById("quick-date").value = getTodaySaoPaulo();
       document.getElementById("quick-turn").value = document.getElementById("turn-filter").value || "";
       document.getElementById("quick-leader").value = document.getElementById("leader-select").value;
+      document.getElementById("quick-supervisor").value =
+        document.getElementById("supervisor-filter").value || localStorage.getItem("limpeza_supervisor") || "";
       document.getElementById("quick-activity").focus();
       panel.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -477,6 +493,12 @@
         document.getElementById("quick-leader").focus();
         return;
       }
+      const supervisor = document.getElementById("quick-supervisor").value.trim();
+      if (!supervisor) {
+        toast("Informe o supervisor responsável pelo turno.", "error");
+        document.getElementById("quick-supervisor").focus();
+        return;
+      }
       const button = document.getElementById("quick-save");
       button.disabled = true;
       button.textContent = "Cadastrando...";
@@ -491,6 +513,7 @@
         ciclo: document.getElementById("quick-cycle").value.trim(),
         codigo_ciclo: document.getElementById("quick-cycle").value.trim(),
         lider_responsavel: leader,
+        supervisor: document.getElementById("quick-supervisor").value.trim(),
         observacao: document.getElementById("quick-observation").value.trim() || null,
         status: "Pendente"
       };
