@@ -22,7 +22,7 @@
         <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
         <div>        <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#00959e]">Report Operacional</p><h1 class="mt-1 text-base font-bold text-[#001e24] md:text-2xl">Limpeza Técnica Industrial — On-Time</h1></div>
       </div>
-      <nav class="flex shrink-0 gap-2 text-sm"><a href="programacao.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Planejamento</a><a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a></nav>
+      <nav class="flex shrink-0 gap-2 text-sm"><a href="programacao.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Planejamento</a></nav>
     </div>
   </header>
   <main class="mx-auto max-w-[1500px] p-4 md:p-8">
@@ -65,9 +65,10 @@
         <button id="close-modal" type="button" class="min-h-10 rounded-lg border border-[#bcc9c8] px-3 py-2 font-bold text-[#003c49]" aria-label="Fechar">Fechar</button>
       </header>
       <div class="p-5">
-        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Instalação</p><strong id="modal-installation" class="mt-1 block text-sm"></strong></div>
           <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Líder</p><strong id="modal-leader" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Supervisor</p><strong id="modal-supervisor" class="mt-1 block text-sm"></strong></div>
           <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Turno</p><strong id="modal-turn" class="mt-1 block text-sm"></strong></div>
           <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Status</p><strong id="modal-status" class="mt-1 block text-sm"></strong></div>
         </div>
@@ -111,6 +112,7 @@
       document.getElementById("modal-title").textContent=row.descricao_atividade||row.atividade||"Atividade";
       document.getElementById("modal-installation").textContent=row.area_local||row.unidade||row.instalacao||"-";
       document.getElementById("modal-leader").textContent=row.lider_responsavel||"-";
+      document.getElementById("modal-supervisor").textContent=row.supervisor||"-";
       document.getElementById("modal-turn").textContent=row.turno||"-";
       document.getElementById("modal-status").textContent=row.status||"-";
       document.getElementById("modal-observation").textContent=row.observacao||"Nenhuma observação registrada.";
