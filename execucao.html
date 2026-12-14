@@ -145,18 +145,18 @@
                 <label class="text-xs font-bold">MO real por frente de trabalho
                   <input id="mo-real-${row.id}" type="number" min="1" step="1" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Número de pessoas" value="${escapeHtml(row.mo_real || "")}">
                 </label>
-                <label class="mt-3 block text-xs font-bold">Fotos do antes (exatamente 5)
+                <label class="mt-3 block text-xs font-bold">Fotos do antes (mínimo 1)
                   <input id="before-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
                 </label>
               </div>` : ""}
             ${row.status === "Em Andamento" ? `
               <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <label class="text-xs font-bold">Fotos do depois (exatamente 5)
+                <label class="text-xs font-bold">Fotos do depois (mínimo 1)
                   <input id="after-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
                 </label>
               </div>` : ""}
             ${row.status === "Concluído" ? `
-              <p class="mt-3 text-xs text-slate-500">Fotos antes: ${(row.fotos_antes || []).length}/5 · Fotos depois: ${(row.fotos_depois || []).length}/5</p>` : ""}
+              <p class="mt-3 text-xs text-slate-500">${(row.fotos_antes || []).length} foto(s) antes · ${(row.fotos_depois || []).length} foto(s) depois</p>` : ""}
             ${row.status !== "Concluído" ? `
               <div class="mt-3 rounded-xl border border-slate-200 p-3">
                 <label class="text-xs font-bold">Observação / Impedimento
@@ -191,11 +191,11 @@
           moInput?.focus();
           return;
         }
-        if (beforeFiles.length !== 5) {
+        if (beforeFiles.length < 1) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
-          toast("Selecione exatamente 5 fotos do antes.", "error");
+          toast("Selecione pelo menos 1 foto do antes.", "error");
           document.getElementById(`before-${id}`)?.focus();
           return;
         }
@@ -213,11 +213,11 @@
         payload.fotos_antes = beforeUrls;
       } else if (action === "complete") {
         const afterFiles = Array.from(document.getElementById(`after-${id}`)?.files || []);
-        if (afterFiles.length !== 5) {
+        if (afterFiles.length < 1) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
-          toast("Selecione exatamente 5 fotos do depois.", "error");
+          toast("Selecione pelo menos 1 foto do depois.", "error");
           document.getElementById(`after-${id}`)?.focus();
           return;
         }
