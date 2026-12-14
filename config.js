@@ -72,3 +72,14 @@ function isoNow() {
     return new Date().toISOString();
 }
 
+function normalizeMatricula(value) {
+    return String(value ?? "").trim().replace(/\s+/g, "");
+}
+
+async function hashPassword(password, salt) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(`${salt}:${password}`);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    return hashArray.map(b => b.toString(16).padStart(2, "0")).join("");
+}
