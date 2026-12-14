@@ -30,9 +30,14 @@
       <label class="mt-3 block text-sm font-bold">Turno
         <select id="turn-filter" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base"><option value="">Todos os turnos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select>
       </label>
-      <label class="mt-3 block text-sm font-bold">Data
-        <input id="date-filter" type="date" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base">
-      </label>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <label class="text-sm font-bold">Data inicial
+          <input id="date-from" type="date" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base">
+        </label>
+        <label class="text-sm font-bold">Data final
+          <input id="date-to" type="date" class="mt-2 w-full rounded-xl border-2 border-slate-200 px-3 py-3 text-base">
+        </label>
+      </div>
     </section>
 
     <div id="config-alert" class="mt-3 hidden rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-800"></div>
@@ -99,9 +104,11 @@
     function getFilteredRows() {
       const leader = document.getElementById("leader-select").value;
       const turn = document.getElementById("turn-filter").value;
-      const date = document.getElementById("date-filter").value;
+      const dateFrom = document.getElementById("date-from").value;
+      const dateTo = document.getElementById("date-to").value;
       return allRows.filter(row =>
-        (!date || row.data_programada === date) &&
+        (!dateFrom || row.data_programada >= dateFrom) &&
+        (!dateTo || row.data_programada <= dateTo) &&
         (!leader || String(row.lider_responsavel || "").trim().toLocaleLowerCase("pt-BR") === leader.trim().toLocaleLowerCase("pt-BR")) &&
         (!turn || normalizeTurnValue(row.turno) === normalizeTurnValue(turn))
       );
@@ -159,6 +166,17 @@
               <p class="mt-3 text-xs text-slate-500">${(row.fotos_antes || []).length} foto(s) antes · ${(row.fotos_depois || []).length} foto(s) depois</p>` : ""}
             ${row.status !== "Concluído" ? `
               <div class="mt-3 rounded-xl border border-slate-200 p-3">
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="text-xs font-bold">Data do bloqueio
+                    <input id="block-date-${row.id}" type="date" readonly class="mt-2 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+                  </label>
+                  <label class="text-xs font-bold">Hora do bloqueio
+                    <input id="block-time-${row.id}" type="time" readonly class="mt-2 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm">
+                  </label>
+                </div>
+                <label class="mt-3 block text-xs font-bold">Responsável Stellantis
+                  <input id="block-responsible-${row.id}" type="text" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nome do responsável">
+                </label>
                 <label class="text-xs font-bold">Observação / Impedimento
                   <textarea id="obs-${row.id}" rows="2" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Ex.: Área não liberada pela produção">${escapeHtml(row.observacao || "")}</textarea>
                 </label>
@@ -166,6 +184,29 @@
               </div>` : ""}
           </article>`;
       }).join("");
+
+      rows.filter(row => row.status !== "Concluído").forEach(row => {
+        const dateInput = document.getElementById(`block-date-${row.id}`);
+        const timeInput = document.getElementById(`block-time-${row.id}`);
+        if (!dateInput || !timeInput) return;
+        const now = new Date();
+        const dateParts = new Intl.DateTimeFormat("pt-BR", {
+          timeZone: TIME_ZONE,
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit"
+        }).formatToParts(now);
+        const dateValues = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
+        dateInput.value = `${dateValues.year}-${dateValues.month}-${dateValues.day}`;
+        const timeParts = new Intl.DateTimeFormat("pt-BR", {
+          timeZone: TIME_ZONE,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false
+        }).formatToParts(now);
+        const timeValues = Object.fromEntries(timeParts.map(part => [part.type, part.value]));
+        timeInput.value = `${timeValues.hour}:${timeValues.minute}`;
+      });
 
       document.querySelectorAll(".action-btn").forEach(button =>
         button.addEventListener("click", () => runAction(button.dataset.action, button.dataset.id, button))
@@ -235,6 +276,15 @@
         payload.observacao = row?.observacao || null;
       } else if (action === "block") {
         const observation = document.getElementById(`obs-${id}`)?.value.trim();
+        const responsible = document.getElementById(`block-responsible-${id}`)?.value.trim();
+        if (!responsible) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Informe o responsável Stellantis.", "error");
+          document.getElementById(`block-responsible-${id}`)?.focus();
+          return;
+        }
         if (!observation) {
           button.disabled = false;
           button.textContent = original;
@@ -245,6 +295,8 @@
         }
         payload.status = "Bloqueado";
         payload.observacao = observation;
+        payload.bloqueio_data_hora = isoNow();
+        payload.bloqueio_responsavel = responsible;
       }
 
       if (action !== "block" && document.getElementById(`obs-${id}`)) {
@@ -293,13 +345,12 @@
       const { data, error } = await supabaseClient.from(TABLE_NAME).select("*").order("turno").order("instalacao");
       if (error) { toast(error.message, "error"); return; }
       allRows = data || [];
-      const dateInput = document.getElementById("date-filter");
-      if (!dateInput.value && allRows.length) {
-        const today = getTodaySaoPaulo();
+      const dateFromInput = document.getElementById("date-from");
+      const dateToInput = document.getElementById("date-to");
+      if (!dateFromInput.value && !dateToInput.value && allRows.length) {
         const availableDates = [...new Set(allRows.map(row => row.data_programada).filter(Boolean))].sort();
-        dateInput.value = availableDates.includes(today)
-          ? today
-          : availableDates[availableDates.length - 1] || today;
+        dateFromInput.value = availableDates[0] || "";
+        dateToInput.value = availableDates[availableDates.length - 1] || "";
       }
       fillLeaders();
       renderCards();
@@ -310,7 +361,18 @@
       renderCards();
     });
     document.getElementById("turn-filter").addEventListener("change", renderCards);
-    document.getElementById("date-filter").addEventListener("change", renderCards);
+    document.getElementById("date-from").addEventListener("change", () => {
+      const dateFrom = document.getElementById("date-from");
+      const dateTo = document.getElementById("date-to");
+      if (dateTo.value && dateFrom.value > dateTo.value) dateTo.value = dateFrom.value;
+      renderCards();
+    });
+    document.getElementById("date-to").addEventListener("change", () => {
+      const dateFrom = document.getElementById("date-from");
+      const dateTo = document.getElementById("date-to");
+      if (dateFrom.value && dateTo.value < dateFrom.value) dateFrom.value = dateTo.value;
+      renderCards();
+    });
     document.getElementById("today-label").textContent = formatDatePt(getTodaySaoPaulo());
 
     if (supabaseClient) {
