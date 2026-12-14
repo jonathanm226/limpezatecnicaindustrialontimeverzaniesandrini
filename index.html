@@ -74,6 +74,13 @@
           <p class="text-xs font-bold uppercase text-[#60656b]">Observações</p>
           <p id="modal-observation" class="mt-2 text-sm text-[#1c1b1f]"></p>
         </div>
+        <div id="modal-blocked-details" class="mt-4 hidden rounded-lg border border-rose-200 bg-rose-50 p-4">
+          <p class="text-xs font-bold uppercase text-rose-700">Dados do bloqueio</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Data/Hora:</strong> <span id="modal-blocked-date"></span></p>
+            <p class="text-sm"><strong>Responsável Stellantis:</strong> <span id="modal-blocked-responsible"></span></p>
+          </div>
+        </div>
         <div class="mt-5 grid gap-5 md:grid-cols-2">
           <section>
             <h3 class="mb-3 font-bold text-[#001e24]">Fotos Antes</h3>
@@ -105,6 +112,14 @@
       document.getElementById("modal-turn").textContent=row.turno||"-";
       document.getElementById("modal-status").textContent=row.status||"-";
       document.getElementById("modal-observation").textContent=row.observacao||"Nenhuma observação registrada.";
+      const blockedDetails=document.getElementById("modal-blocked-details");
+      if(row.status==="Bloqueado"){
+        blockedDetails.classList.remove("hidden");
+        document.getElementById("modal-blocked-date").textContent=formatDateTimePt(row.bloqueio_data_hora);
+        document.getElementById("modal-blocked-responsible").textContent=row.bloqueio_responsavel||"-";
+      }else{
+        blockedDetails.classList.add("hidden");
+      }
       document.getElementById("modal-before").innerHTML=photoGrid(row.fotos_antes,"Nenhuma foto do antes registrada.");
       document.getElementById("modal-after").innerHTML=photoGrid(row.fotos_depois,"Nenhuma foto do depois registrada.");
       const modal=document.getElementById("activity-modal");
