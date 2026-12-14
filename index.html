@@ -28,11 +28,11 @@
   <main class="mx-auto max-w-[1500px] p-4 md:p-8">
     <div id="config-alert" class="mb-4 hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></div>
     <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Total Programado</p><strong id="kpi-total" class="mt-2 block text-3xl text-[#001e24]">0</strong></article>
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Em Andamento</p><strong id="kpi-progress" class="mt-2 block text-3xl text-[#00959e]">0</strong></article>
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Concluídas</p><strong id="kpi-complete" class="mt-2 block text-3xl text-[#00959e]">0</strong></article>
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><p class="text-xs text-[#60656b]">Pendentes</p><strong id="kpi-pending" class="mt-2 block text-3xl text-[#f18014]">0</strong></article>
-      <article class="col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm lg:col-span-1"><p class="text-xs text-[#60656b]">Aderência / Conclusão</p><strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong></article>
+      <button type="button" data-kpi-status="" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Total Programado</p><strong id="kpi-total" class="mt-2 block text-3xl text-[#001e24]">0</strong></button>
+      <button type="button" data-kpi-status="Em Andamento" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Em Andamento</p><strong id="kpi-progress" class="mt-2 block text-3xl text-[#00959e]">0</strong></button>
+      <button type="button" data-kpi-status="Concluído" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Concluídas</p><strong id="kpi-complete" class="mt-2 block text-3xl text-[#00959e]">0</strong></button>
+      <button type="button" data-kpi-status="Pendente" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#f18014]"><p class="text-xs text-[#60656b]">Pendentes</p><strong id="kpi-pending" class="mt-2 block text-3xl text-[#f18014]">0</strong></button>
+      <button type="button" data-kpi-status="" class="kpi-card col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#003c49] lg:col-span-1"><p class="text-xs text-[#60656b]">Aderência / Conclusão</p><strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong></button>
     </section>
     <section class="mb-5 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
@@ -139,6 +139,12 @@
       document.body.classList.remove("overflow-hidden");
     }
     function unique(field){return [...new Set(allRows.map(r=>r[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
+    function navigateByKpi(status){
+      const filter=document.getElementById("filter-status");
+      filter.value=filter.value===status?"":status;
+      render();
+      document.querySelector("section.overflow-hidden")?.scrollIntoView({behavior:"smooth",block:"start"});
+    }
     function fillOptions(){
       [["filter-area","instalacao"],["filter-leader","lider_responsavel"]].forEach(([id,field])=>{const s=document.getElementById(id),v=s.value;const label=id==="filter-area"?"Todas":"Todos";s.innerHTML=`<option value="">${label}</option>`;unique(field).forEach(x=>s.add(new Option(x,x)));s.value=v});
     }
@@ -160,6 +166,12 @@
       document.getElementById("kpi-complete").textContent=complete;
       document.getElementById("kpi-pending").textContent=rows.filter(r=>r.status==="Pendente").length;
       document.getElementById("kpi-rate").textContent=(total?Math.round(complete/total*100):0)+"%";
+      const activeStatus=document.getElementById("filter-status").value;
+      document.querySelectorAll(".kpi-card").forEach(card=>{
+        const status=card.dataset.kpiStatus||"";
+        card.classList.toggle("ring-2",!!status&&status===activeStatus);
+        card.classList.toggle("ring-[#00959e]",!!status&&status===activeStatus);
+      });
       document.getElementById("row-count").textContent=rows.length+" registro(s)";
       document.getElementById("data-rows").innerHTML=rows.map(r=>`<tr class="border-t border-slate-800"><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs ${badge[r.status]||""}">${escapeHtml(r.status)}</span></td><td class="px-4 py-3 font-semibold">${escapeHtml(r.instalacao)}</td><td class="px-4 py-3"><button type="button" data-cycle-id="${escapeHtml(r.id)}" class="activity-button rounded-md px-1 py-1 text-left font-semibold text-[#00959e] underline decoration-dotted underline-offset-4 hover:bg-[#e8f4f4]">${escapeHtml(r.descricao_atividade||r.atividade)}</button></td><td class="px-4 py-3">${escapeHtml(r.codigo_ciclo||r.ciclo||"-")}</td><td class="px-4 py-3">${escapeHtml(r.turno)}</td><td class="px-4 py-3">${escapeHtml(r.lider_responsavel)}</td><td class="px-4 py-3">${formatDateTimePt(r.inicio_real)}</td><td class="px-4 py-3">${formatDateTimePt(r.fim_real)}</td><td class="max-w-xs px-4 py-3 text-slate-300">${escapeHtml(r.observacao||"-")}</td></tr>`).join("");
       document.querySelectorAll(".activity-button").forEach(button=>button.addEventListener("click",()=>openActivity(button.dataset.cycleId)));
@@ -184,6 +196,9 @@
       fillOptions();document.getElementById("loading").classList.add("hidden");render();
     }
     ["filter-date-from","filter-date-to","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
+    document.querySelectorAll(".kpi-card").forEach(card=>{
+      card.addEventListener("click",()=>navigateByKpi(card.dataset.kpiStatus||""));
+    });
     document.getElementById("filter-date-from").addEventListener("change",()=>{
       const dateFrom=document.getElementById("filter-date-from");
       const dateTo=document.getElementById("filter-date-to");
