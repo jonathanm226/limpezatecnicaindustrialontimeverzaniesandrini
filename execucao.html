@@ -155,6 +155,73 @@
     let activeOperation = null;
     let activeStatus = "";
     let currentSession = null;
+    const pendingFiles = {};
+
+    function getPendingList(id, phase) {
+      if (!pendingFiles[id]) pendingFiles[id] = { antes: [], depois: [] };
+      if (!pendingFiles[id][phase]) pendingFiles[id][phase] = [];
+      return pendingFiles[id][phase];
+    }
+
+    function clearPendingList(id, phase) {
+      if (pendingFiles[id]) {
+        pendingFiles[id][phase] = [];
+      }
+    }
+
+    function appendPendingFiles(id, phase, fileList) {
+      const list = getPendingList(id, phase);
+      Array.from(fileList || []).forEach(file => {
+        if (!file.type.startsWith("image/")) return;
+        const alreadyExists = list.some(
+          item => item.name === file.name && item.size === file.size && item.lastModified === file.lastModified
+        );
+        if (!alreadyExists) {
+          list.push(file);
+        }
+      });
+      renderPendingPreviews(id, phase);
+    }
+
+    function removePendingFile(id, phase, index) {
+      const list = getPendingList(id, phase);
+      list.splice(index, 1);
+      renderPendingPreviews(id, phase);
+    }
+
+    function renderPendingPreviews(id, phase) {
+      const container = document.getElementById(`preview-${phase}-${id}`);
+      const countBadge = document.getElementById(`count-${phase}-${id}`);
+      const list = getPendingList(id, phase);
+      if (countBadge) {
+        countBadge.textContent = list.length
+          ? `${list.length} nova(s) selecionada(s)`
+          : "";
+      }
+      if (!container) return;
+      if (!list.length) {
+        container.innerHTML = "";
+        container.classList.add("hidden");
+        return;
+      }
+      container.classList.remove("hidden");
+      container.innerHTML = list.map((file, idx) => {
+        const objectUrl = URL.createObjectURL(file);
+        return `
+          <div class="relative overflow-hidden rounded-lg border border-slate-300 bg-white shadow-sm">
+            <img src="${objectUrl}" alt="${escapeHtml(file.name)}" class="h-20 w-full object-cover" onload="URL.revokeObjectURL(this.src)">
+            <button type="button" data-remove-photo="${id}" data-phase="${phase}" data-index="${idx}" aria-label="Remover foto" class="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow">✕</button>
+            <p class="truncate px-1.5 py-1 text-[10px] text-slate-600">${escapeHtml(file.name)}</p>
+          </div>
+        `;
+      }).join("");
+
+      container.querySelectorAll("[data-remove-photo]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          removePendingFile(btn.dataset.removePhoto, btn.dataset.phase, Number(btn.dataset.index));
+        });
+      });
+    }
 
     function toast(message, type = "success") {
       const el = document.createElement("div");
@@ -330,14 +397,13 @@
         const footerSpace = 14;
         let y = 12;
 
-        // Paleta Verzani & Sandrini + Status
         const colors = {
-          primaryDark: [0, 60, 73],     // #003c49
-          primaryTeal: [0, 149, 158],   // #00959e
-          textDark: [28, 27, 31],       // #1c1b1f
-          textMuted: [96, 101, 107],    // #60656b
-          bgLight: [244, 246, 245],     // #f4f6f5
-          border: [216, 222, 220],      // #d8dedc
+          primaryDark: [0, 60, 73],
+          primaryTeal: [0, 149, 158],
+          textDark: [28, 27, 31],
+          textMuted: [96, 101, 107],
+          bgLight: [244, 246, 245],
+          border: [216, 222, 220],
           white: [255, 255, 255]
         };
 
@@ -371,7 +437,6 @@
           drawMiniHeader();
         };
 
-        // --- CABEÇALHO PRINCIPAL DA PÁGINA 1 ---
         doc.setFillColor(...colors.primaryDark);
         doc.rect(0, 0, pageWidth, 26, "F");
         doc.setFillColor(...colors.primaryTeal);
@@ -394,7 +459,6 @@
 
         y = 32;
 
-        // --- BLOCO DE FILTROS E EMISSÃO ---
         const metaBoxHeight = currentSession?.leaderName ? 22 : 17;
         doc.setFillColor(...colors.bgLight);
         doc.setDrawColor(...colors.border);
@@ -450,7 +514,6 @@
 
         y += metaBoxHeight + 4;
 
-        // --- CARDS DE RESUMO (KPIs) ---
         const counts = {
           total: rows.length,
           pendente: rows.filter(r => r.status === "Pendente").length,
@@ -493,7 +556,6 @@
 
         y += kpiH + 6;
 
-        // --- LISTAGEM DAS ATIVIDADES EM CARDS ---
         if (!rows.length) {
           doc.setFillColor(...colors.white);
           doc.setDrawColor(...colors.border);
@@ -533,7 +595,6 @@
             const urlsDepois = Array.isArray(row.fotos_depois) ? row.fotos_depois : [];
             const hasPhotos = urlsAntes.length > 0 || urlsDepois.length > 0;
 
-            // Pré-carrega fotos para calcular altura exata do card sem quebrar no meio
             const loadedAntes = [];
             for (const u of urlsAntes) {
               const dataUrl = await imageForPdf(u);
@@ -549,7 +610,6 @@
             const photoImgH = 44;
             const photoBlockH = hasPhotos ? (9 + photoRowsCount * (photoImgH + 3)) : 8;
 
-            // Cálculo total da altura do card
             const headerBarH = 9.5;
             const titleBlockH = titleLines.length * 4.6 + 3;
             const infoGridH = 22;
@@ -564,21 +624,17 @@
 
             const cardStartY = y;
 
-            // Fundo e borda do card
             doc.setFillColor(...colors.white);
             doc.setDrawColor(...colors.border);
             doc.roundedRect(margin, cardStartY, contentWidth, totalCardH, 2.5, 2.5, "FD");
 
-            // Faixa superior do card
             doc.setFillColor(...colors.bgLight);
             doc.roundedRect(margin, cardStartY, contentWidth, headerBarH, 2.5, 2.5, "F");
             doc.rect(margin, cardStartY + headerBarH - 2, contentWidth, 2, "F");
 
-            // Barra lateral colorida de status
             doc.setFillColor(...palette.accent);
             doc.rect(margin, cardStartY, 2.2, totalCardH, "F");
 
-            // Texto do topo do card (Ciclo, Turno, Data)
             doc.setFont("helvetica", "bold");
             doc.setFontSize(9);
             doc.setTextColor(...colors.primaryDark);
@@ -591,7 +647,6 @@
             doc.setTextColor(...colors.textMuted);
             doc.text(subMeta, margin + 5 + cycleW, cardStartY + 6.3);
 
-            // Badge de Status no canto direito
             doc.setFont("helvetica", "bold");
             doc.setFontSize(7.2);
             const badgeW = doc.getTextWidth(statusText) + 7;
@@ -603,7 +658,6 @@
 
             let cy = cardStartY + headerBarH + 4.5;
 
-            // Título da Atividade
             doc.setFont("helvetica", "bold");
             doc.setFontSize(9.8);
             doc.setTextColor(...colors.textDark);
@@ -613,7 +667,6 @@
             });
             cy += 1.5;
 
-            // Grade de Metadados (2 linhas x 3 colunas)
             const colW = (contentWidth - 10) / 3;
             const drawField = (colIdx, rowY, label, val) => {
               const fx = margin + 5 + colIdx * colW;
@@ -644,7 +697,6 @@
             );
             cy += 10.5;
 
-            // Caixa de Observação
             doc.setFillColor(...colors.bgLight);
             doc.roundedRect(margin + 5, cy, contentWidth - 10, obsBoxH - 1.5, 1.5, 1.5, "F");
             doc.setFont("helvetica", "bold");
@@ -661,7 +713,6 @@
             });
             cy += obsBoxH + 1;
 
-            // Caixa de Pausa (se houver)
             if (hasPause) {
               doc.setFillColor(255, 247, 237);
               doc.roundedRect(margin + 5, cy, contentWidth - 10, pauseBoxH - 1.5, 1.5, 1.5, "F");
@@ -679,7 +730,6 @@
               cy += pauseBoxH + 1;
             }
 
-            // Caixa de Continuidade (se houver)
             if (hasCont) {
               doc.setFillColor(238, 242, 255);
               doc.roundedRect(margin + 5, cy, contentWidth - 10, contBoxH - 1.5, 1.5, 1.5, "F");
@@ -697,7 +747,6 @@
               cy += contBoxH + 1;
             }
 
-            // Caixa de Cancelamento (se houver)
             if (hasCancel) {
               doc.setFillColor(255, 241, 242);
               doc.roundedRect(margin + 5, cy, contentWidth - 10, cancelBoxH - 1.5, 1.5, 1.5, "F");
@@ -715,7 +764,6 @@
               cy += cancelBoxH + 1;
             }
 
-            // Evidências Fotográficas (Antes lado a lado com Depois)
             if (!hasPhotos) {
               doc.setFont("helvetica", "italic");
               doc.setFontSize(7.8);
@@ -773,7 +821,6 @@
           }
         }
 
-        // --- RODAPÉ EM TODAS AS PÁGINAS ---
         const pageCount = doc.internal.getNumberOfPages();
         for (let page = 1; page <= pageCount; page++) {
           doc.setPage(page);
@@ -795,6 +842,46 @@
         button.disabled = false;
         button.textContent = "Retirar relatório";
       }
+    }
+
+    function renderPhotoUploaderHtml(id, phase, title, savedUrls = [], accent = "sky") {
+      const savedCount = Array.isArray(savedUrls) ? savedUrls.length : 0;
+      const borderClass = accent === "emerald" ? "border-emerald-300 bg-emerald-50/70" : "border-sky-300 bg-sky-50/70";
+      const btnClass = accent === "emerald"
+        ? "border-emerald-400 bg-white text-emerald-700 hover:bg-emerald-50"
+        : "border-sky-400 bg-white text-sky-700 hover:bg-sky-50";
+      const badgeClass = accent === "emerald" ? "text-emerald-700" : "text-sky-700";
+
+      const savedThumbs = savedCount
+        ? `<div class="mt-2 grid grid-cols-4 gap-1.5">${savedUrls.map((url, idx) => `
+            <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-lg border border-slate-300 bg-white">
+              <img src="${escapeHtml(url)}" alt="${escapeHtml(title)} ${idx + 1}" class="h-14 w-full object-cover">
+            </a>`).join("")}</div>`
+        : "";
+
+      return `
+        <div class="rounded-xl border ${borderClass} p-3">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="text-xs font-bold text-slate-800">${escapeHtml(title)}</span>
+            <span class="text-[11px] font-semibold ${badgeClass}">
+              ${savedCount ? `${savedCount} salva(s)` : ""}${savedCount ? " · " : ""}<span id="count-${phase}-${id}"></span>
+            </span>
+          </div>
+
+          ${savedThumbs}
+
+          <input id="input-${phase}-${id}" type="file" accept="image/*" multiple data-photo-input="${id}" data-phase="${phase}" class="hidden">
+
+          <div class="mt-2.5 flex flex-wrap gap-2">
+            <button type="button" data-trigger-photo="${id}" data-phase="${phase}" class="min-h-11 flex-1 rounded-lg border-2 border-dashed ${btnClass} px-3 py-2 text-xs font-bold shadow-sm">
+              📷 Selecionar / Adicionar fotos (Câmera ou Galeria)
+            </button>
+          </div>
+          <p class="mt-1 text-[11px] text-slate-500">Você pode selecionar várias fotos da galeria de uma vez ou clicar novamente para adicionar mais.</p>
+
+          <div id="preview-${phase}-${id}" class="mt-2.5 hidden grid grid-cols-3 gap-2"></div>
+        </div>
+      `;
     }
 
     function renderCards() {
@@ -821,11 +908,15 @@
       const list = document.getElementById("activity-list");
       list.innerHTML = rows.map(row => {
         const isInExecution = row.status === "Em Andamento" || row.status === "Pausado" || row.status === "Continuidade";
+        const savedAntes = Array.isArray(row.fotos_antes) ? row.fotos_antes : [];
+        const savedDepois = Array.isArray(row.fotos_depois) ? row.fotos_depois : [];
+
         const action = row.status === "Pendente"
           ? `<button data-action="start" data-id="${row.id}" class="action-btn min-h-14 w-full rounded-xl bg-sky-600 px-4 py-4 text-base font-bold text-white">Iniciar Atividade</button>`
           : isInExecution
           ? `<div class="space-y-2">
               <button data-action="complete" data-id="${row.id}" class="action-btn min-h-14 w-full rounded-xl bg-emerald-600 px-4 py-4 text-base font-bold text-white">Concluir Atividade</button>
+              <button data-action="save-photos" data-id="${row.id}" class="action-btn min-h-12 w-full rounded-xl border-2 border-sky-600 bg-sky-50 px-4 py-3 text-sm font-bold text-sky-800">Salvar Novas Fotos no Andamento</button>
               ${row.status === "Pausado" ? `<button data-action="resume" data-id="${row.id}" class="action-btn min-h-12 w-full rounded-xl bg-sky-600 px-4 py-3 text-sm font-bold text-white">Retomar Frente de Trabalho</button>` : ""}
             </div>`
           : `<button disabled class="min-h-14 w-full rounded-xl bg-slate-200 px-4 py-4 text-base font-bold text-slate-500">${row.status === "Concluído" ? "Atividade Concluída" : "Atividade Cancelada"}</button>`;
@@ -853,19 +944,16 @@
               </div>` : ""}
             <div class="mt-4">${action}</div>
             ${row.status === "Pendente" ? `
-              <div class="mt-3 rounded-xl border border-sky-200 bg-sky-50 p-3">
-                <label class="text-xs font-bold">MO real por frente de trabalho
-                  <input id="mo-real-${row.id}" type="number" min="1" step="1" class="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Número de pessoas" value="${escapeHtml(row.mo_real || "")}">
+              <div class="mt-3 space-y-3 rounded-xl border border-sky-200 bg-sky-50/40 p-3">
+                <label class="block text-xs font-bold">MO real por frente de trabalho
+                  <input id="mo-real-${row.id}" type="number" min="1" step="1" class="mt-2 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" placeholder="Número de pessoas" value="${escapeHtml(row.mo_real || "")}">
                 </label>
-                <label class="mt-3 block text-xs font-bold">Fotos do antes (mínimo 1)
-                  <input id="before-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
-                </label>
+                ${renderPhotoUploaderHtml(row.id, "antes", "Fotos do antes (mínimo 1 para iniciar)", savedAntes, "sky")}
               </div>` : ""}
             ${isInExecution ? `
-              <div class="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <label class="text-xs font-bold">Fotos do depois (mínimo 1 para concluir)
-                  <input id="after-${row.id}" type="file" accept="image/*" multiple capture="environment" class="mt-2 block w-full text-sm">
-                </label>
+              <div class="mt-3 space-y-3">
+                ${renderPhotoUploaderHtml(row.id, "antes", "Fotos do antes / andamento", savedAntes, "sky")}
+                ${renderPhotoUploaderHtml(row.id, "depois", "Fotos do depois (mínimo 1 para concluir)", savedDepois, "emerald")}
               </div>
 
               <div class="mt-3 rounded-xl border border-orange-200 bg-orange-50/60 p-3">
@@ -898,7 +986,7 @@
                 <button data-action="continuity" data-id="${row.id}" class="action-btn mt-2 min-h-12 w-full rounded-lg border border-indigo-300 bg-indigo-100 px-3 py-3 font-bold text-indigo-800">Necessidade de Continuidade da Atividade</button>
               </div>` : ""}
             ${row.status === "Concluído" ? `
-              <p class="mt-3 text-xs text-slate-500">${(row.fotos_antes || []).length} foto(s) antes · ${(row.fotos_depois || []).length} foto(s) depois</p>` : ""}
+              <p class="mt-3 text-xs text-slate-500">${savedAntes.length} foto(s) antes · ${savedDepois.length} foto(s) depois</p>` : ""}
             ${row.status !== "Concluído" ? `
               <div class="mt-3 rounded-xl border border-slate-200 p-3">
                 <div class="grid grid-cols-2 gap-2">
@@ -922,6 +1010,28 @@
               </div>` : ""}
           </article>`;
       }).join("");
+
+      rows.forEach(row => {
+        renderPendingPreviews(row.id, "antes");
+        renderPendingPreviews(row.id, "depois");
+      });
+
+      document.querySelectorAll("[data-trigger-photo]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const input = document.getElementById(`input-${btn.dataset.phase}-${btn.dataset.triggerPhoto}`);
+          if (input) {
+            input.value = "";
+            input.click();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-photo-input]").forEach(input => {
+        input.addEventListener("change", () => {
+          appendPendingFiles(input.dataset.photoInput, input.dataset.phase, input.files);
+          input.value = "";
+        });
+      });
 
       rows.filter(row => row.status !== "Concluído").forEach(row => {
         const dateInput = document.getElementById(`block-date-${row.id}`);
@@ -951,17 +1061,48 @@
       );
     }
 
+    async function flushPendingPhotos(id, row) {
+      const existingAntes = Array.isArray(row?.fotos_antes) ? row.fotos_antes : [];
+      const existingDepois = Array.isArray(row?.fotos_depois) ? row.fotos_depois : [];
+      const newAntesFiles = getPendingList(id, "antes");
+      const newDepoisFiles = getPendingList(id, "depois");
+
+      let uploadedAntes = [];
+      let uploadedDepois = [];
+
+      if (newAntesFiles.length) {
+        const urls = await uploadPhotos(id, "antes", newAntesFiles);
+        if (!urls) return null;
+        uploadedAntes = urls;
+      }
+
+      if (newDepoisFiles.length) {
+        const urls = await uploadPhotos(id, "depois", newDepoisFiles);
+        if (!urls) return null;
+        uploadedDepois = urls;
+      }
+
+      return {
+        fotosAntes: [...existingAntes, ...uploadedAntes],
+        fotosDepois: [...existingDepois, ...uploadedDepois],
+        addedCount: uploadedAntes.length + uploadedDepois.length
+      };
+    }
+
     async function runAction(action, id, button) {
       if (activeOperation === id) return;
       activeOperation = id;
       const original = button.textContent;
       button.disabled = true;
       button.textContent = "Processando...";
+      const row = allRows.find(item => item.id === id);
       const payload = {};
+
       if (action === "start") {
         const moInput = document.getElementById(`mo-real-${id}`);
         const moReal = Number(moInput?.value);
-        const beforeFiles = Array.from(document.getElementById(`before-${id}`)?.files || []);
+        const existingAntes = Array.isArray(row?.fotos_antes) ? row.fotos_antes : [];
+        const beforeFiles = getPendingList(id, "antes");
         if (!moReal || moReal < 1) {
           button.disabled = false;
           button.textContent = original;
@@ -970,16 +1111,16 @@
           moInput?.focus();
           return;
         }
-        if (beforeFiles.length < 1) {
+        if (existingAntes.length + beforeFiles.length < 1) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
           toast("Selecione pelo menos 1 foto do antes.", "error");
-          document.getElementById(`before-${id}`)?.focus();
+          document.querySelector(`[data-trigger-photo="${id}"][data-phase="antes"]`)?.focus();
           return;
         }
-        const beforeUrls = await uploadPhotos(id, "antes", beforeFiles);
-        if (!beforeUrls) {
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
@@ -989,9 +1130,37 @@
         payload.inicio_real = isoNow();
         payload.mo_real = moReal;
         payload.media_por_operacao = moReal;
-        payload.fotos_antes = beforeUrls;
+        payload.fotos_antes = merged.fotosAntes;
+      } else if (action === "save-photos") {
+        const newAntes = getPendingList(id, "antes");
+        const newDepois = getPendingList(id, "depois");
+        if (newAntes.length + newDepois.length < 1) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          toast("Selecione ao menos 1 nova foto antes de salvar.", "error");
+          return;
+        }
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
+        payload.fotos_antes = merged.fotosAntes;
+        payload.fotos_depois = merged.fotosDepois;
       } else if (action === "resume") {
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
         payload.status = "Em Andamento";
+        payload.fotos_antes = merged.fotosAntes;
+        payload.fotos_depois = merged.fotosDepois;
       } else if (action === "pause") {
         const pauseReason = document.getElementById(`pause-reason-${id}`)?.value.trim();
         const pauseReturn = document.getElementById(`pause-return-${id}`)?.value.trim();
@@ -1011,10 +1180,19 @@
           document.getElementById(`pause-return-${id}`)?.focus();
           return;
         }
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
         payload.status = "Pausado";
         payload.pausa_motivo = pauseReason;
         payload.pausa_previa_retorno = pauseReturn;
         payload.pausa_data_hora = isoNow();
+        payload.fotos_antes = merged.fotosAntes;
+        payload.fotos_depois = merged.fotosDepois;
       } else if (action === "continuity") {
         const contLeader = document.getElementById(`cont-leader-${id}`)?.value.trim();
         const contTurn = document.getElementById(`cont-turn-${id}`)?.value.trim();
@@ -1034,22 +1212,32 @@
           document.getElementById(`cont-turn-${id}`)?.focus();
           return;
         }
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
+          button.disabled = false;
+          button.textContent = original;
+          activeOperation = null;
+          return;
+        }
         payload.status = "Continuidade";
         payload.continuidade_lider = contLeader;
         payload.continuidade_turno = contTurn;
         payload.continuidade_data_hora = isoNow();
+        payload.fotos_antes = merged.fotosAntes;
+        payload.fotos_depois = merged.fotosDepois;
       } else if (action === "complete") {
-        const afterFiles = Array.from(document.getElementById(`after-${id}`)?.files || []);
-        if (afterFiles.length < 1) {
+        const existingDepois = Array.isArray(row?.fotos_depois) ? row.fotos_depois : [];
+        const afterFiles = getPendingList(id, "depois");
+        if (existingDepois.length + afterFiles.length < 1) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
           toast("Selecione pelo menos 1 foto do depois.", "error");
-          document.getElementById(`after-${id}`)?.focus();
+          document.querySelector(`[data-trigger-photo="${id}"][data-phase="depois"]`)?.focus();
           return;
         }
-        const afterUrls = await uploadPhotos(id, "depois", afterFiles);
-        if (!afterUrls) {
+        const merged = await flushPendingPhotos(id, row);
+        if (!merged) {
           button.disabled = false;
           button.textContent = original;
           activeOperation = null;
@@ -1057,8 +1245,8 @@
         }
         payload.status = "Concluído";
         payload.fim_real = isoNow();
-        payload.fotos_depois = afterUrls;
-        const row = allRows.find(item => item.id === id);
+        payload.fotos_antes = merged.fotosAntes;
+        payload.fotos_depois = merged.fotosDepois;
         payload.observacao = row?.observacao || null;
       } else if (action === "cancel") {
         const observation = document.getElementById(`obs-${id}`)?.value.trim();
@@ -1107,8 +1295,11 @@
         toast(error.message, "error");
         return;
       }
+      clearPendingList(id, "antes");
+      clearPendingList(id, "depois");
       const messages = {
         start: "Atividade iniciada.",
+        "save-photos": "Fotos adicionadas ao registro da atividade.",
         resume: "Frente retomada.",
         pause: "Frente de trabalho pausada.",
         continuity: "Continuidade registrada para o próximo líder/turno.",
