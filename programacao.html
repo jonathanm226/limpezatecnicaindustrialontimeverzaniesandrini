@@ -10,36 +10,193 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="config.js"></script>
   <link rel="stylesheet" href="brand.css">
 </head>
-<body class="min-h-screen bg-slate-100 text-slate-800">
-  <header class="border-b border-slate-200 bg-white">
-    <div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-      <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
-      <nav class="flex gap-2 text-sm"><a href="index.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Dashboard</a><a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a></nav>
+<body class="min-h-screen bg-[#f0f2ed] text-[#1c1b1f]">
+  <header class="border-b border-[#d8dedc] bg-white shadow-sm">
+    <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+      <div class="flex items-center gap-3">
+        <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#00959e]">Planejamento Operacional</p>
+          <h1 class="mt-0.5 text-base font-bold text-[#001e24] md:text-xl">Limpeza Técnica — Programação &amp; On-Time</h1>
+        </div>
+      </div>
+      <nav class="flex items-center gap-2 text-sm">
+        <a href="index.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 font-semibold text-[#003c49] hover:bg-[#f0f2ed]">Dashboard Cliente</a>
+        <a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a>
+        <button id="logout-btn" type="button" class="hidden rounded-lg border border-[#d8dedc] px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">Sair</button>
+      </nav>
     </div>
   </header>
 
-  <main class="mx-auto max-w-7xl p-4 md:p-6">
-    <div id="login-panel" class="mx-auto mt-16 max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-      <h1 class="text-xl font-bold">Acesso do Planejamento</h1>
-      <p class="mt-1 text-sm text-slate-500">Informe a chave de acesso.</p>
-      <input id="access-key" type="password" class="mt-5 w-full rounded-lg border border-slate-300 px-4 py-3" placeholder="Chave de acesso">
-      <button id="login-btn" class="mt-3 w-full rounded-lg bg-sky-600 px-4 py-3 font-bold text-white">Entrar</button>
+  <main class="mx-auto max-w-[1500px] p-4 md:p-6">
+    <!-- PAINEL DE LOGIN -->
+    <div id="login-panel" class="mx-auto mt-16 max-w-md rounded-2xl border border-[#d8dedc] bg-white p-6 shadow-xl">
+      <h1 class="text-xl font-bold text-[#001e24]">Acesso do Planejamento</h1>
+      <p class="mt-1 text-sm text-[#60656b]">Informe a chave de acesso.</p>
+      <input id="access-key" type="password" class="mt-5 w-full rounded-lg border border-[#bcc9c8] px-4 py-3" placeholder="Chave de acesso">
+      <button id="login-btn" class="mt-3 w-full rounded-lg bg-[#00959e] px-4 py-3 font-bold text-white hover:bg-[#003c49]">Entrar</button>
       <p id="login-error" class="mt-3 hidden text-sm text-rose-600"></p>
     </div>
 
-    <div id="app" class="hidden">
-      <div class="mb-5 flex items-end justify-between gap-3">
-        <div><p class="text-xs font-bold uppercase tracking-widest text-sky-600">Planejamento</p><h1 class="mt-1 text-2xl font-bold">Programação de Limpeza</h1></div>
-        <button id="logout-btn" class="text-sm text-slate-500 hover:text-slate-800">Sair</button>
-      </div>
+    <!-- APLICAÇÃO -->
+    <div id="app" class="hidden space-y-6">
+      
+      <!-- ================================================================= -->
+      <!-- 1. DASHBOARD DE ACOMPANHAMENTO & CAPACIDADE (PESSOAS x 06:33h)    -->
+      <!-- ================================================================= -->
+      <section aria-label="Dashboard de Planejamento">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-[#00959e]">Painel de Controle &amp; Capacidade</p>
+            <h2 class="text-lg font-bold text-[#001e24]">Andamento On-Time e Horas Programadas (Base: 06:33h / pessoa)</h2>
+          </div>
+          <span class="rounded-full border border-[#00959e]/30 bg-white px-3 py-1 text-xs font-bold text-[#003c49] shadow-sm">
+            Fator: 1 Pessoa = 06:33h (393 min)
+          </span>
+        </div>
 
+        <!-- KPIs com Atividades, Pessoas (MO) e Horas Estimadas -->
+        <div class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <button type="button" data-kpi-id="total" data-kpi-status="" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm transition hover:border-[#00959e]">
+            <p class="text-xs font-semibold text-[#60656b]">Total Programado</p>
+            <strong id="kpi-total" class="mt-1.5 block text-3xl text-[#001e24]">0</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#f0f2ed] pt-2 text-xs font-bold text-[#003c49]">
+              <span id="kpi-total-mo" class="rounded bg-[#f0f2ed] px-2 py-0.5">0 pessoas</span>
+              <span id="kpi-total-hours" class="rounded bg-[#00959e]/10 px-2 py-0.5 text-[#00959e]">00:00h</span>
+            </div>
+          </button>
+
+          <button type="button" data-kpi-id="progress" data-kpi-status="Em Andamento" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm transition hover:border-[#00959e]">
+            <p class="text-xs font-semibold text-[#60656b]">Em Andamento</p>
+            <strong id="kpi-progress" class="mt-1.5 block text-3xl text-[#00959e]">0</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#f0f2ed] pt-2 text-xs font-bold text-[#003c49]">
+              <span id="kpi-progress-mo" class="rounded bg-[#f0f2ed] px-2 py-0.5">0 pessoas</span>
+              <span id="kpi-progress-hours" class="rounded bg-sky-50 px-2 py-0.5 text-sky-700">00:00h</span>
+            </div>
+          </button>
+
+          <button type="button" data-kpi-id="complete" data-kpi-status="Concluído" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm transition hover:border-[#00959e]">
+            <p class="text-xs font-semibold text-[#60656b]">Concluídas</p>
+            <strong id="kpi-complete" class="mt-1.5 block text-3xl text-emerald-600">0</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#f0f2ed] pt-2 text-xs font-bold text-[#003c49]">
+              <span id="kpi-complete-mo" class="rounded bg-[#f0f2ed] px-2 py-0.5">0 pessoas</span>
+              <span id="kpi-complete-hours" class="rounded bg-emerald-50 px-2 py-0.5 text-emerald-700">00:00h</span>
+            </div>
+          </button>
+
+          <button type="button" data-kpi-id="pending" data-kpi-status="Pendente" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm transition hover:border-[#f18014]">
+            <p class="text-xs font-semibold text-[#60656b]">Pendentes</p>
+            <strong id="kpi-pending" class="mt-1.5 block text-3xl text-[#f18014]">0</strong>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#f0f2ed] pt-2 text-xs font-bold text-[#003c49]">
+              <span id="kpi-pending-mo" class="rounded bg-[#f0f2ed] px-2 py-0.5">0 pessoas</span>
+              <span id="kpi-pending-hours" class="rounded bg-amber-50 px-2 py-0.5 text-amber-700">00:00h</span>
+            </div>
+          </button>
+
+          <button type="button" data-kpi-id="rate" data-kpi-status="Concluído" class="kpi-card col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm transition hover:border-[#003c49] lg:col-span-1">
+            <p class="text-xs font-semibold text-[#60656b]">Aderência / Conclusão</p>
+            <strong id="kpi-rate" class="mt-1.5 block text-3xl text-[#003c49]">0%</strong>
+            <div class="mt-2 border-t border-[#f0f2ed] pt-2 text-xs font-semibold text-[#60656b]">
+              <span id="kpi-rate-detail">0 de 0 atividades</span>
+            </div>
+          </button>
+        </div>
+
+        <!-- Filtros Operacionais -->
+        <div class="mb-5 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+          <div class="mb-3 flex items-center justify-between">
+            <p class="text-xs font-bold uppercase tracking-wider text-[#60656b]">Filtros do Dashboard</p>
+            <button id="clear-filters" type="button" class="text-xs font-bold text-[#00959e] hover:underline">Limpar filtros</button>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+            <label class="text-xs font-semibold text-[#60656b]">Líder Responsável
+              <select id="filter-leader" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+                <option value="">Todos</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Turno
+              <select id="filter-turn" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+                <option value="">Todos</option>
+                <option>1º Turno</option>
+                <option>2º Turno</option>
+                <option>3º Turno</option>
+                <option>ADM</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Supervisor
+              <select id="filter-supervisor" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+                <option value="">Todos</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Instalação / Área
+              <select id="filter-area" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+                <option value="">Todas</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Status
+              <select id="filter-status" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+                <option value="">Todos</option>
+                <option>Pendente</option>
+                <option value="Em Andamento">Em Andamento (Todas ativas)</option>
+                <option value="Em Execução Direta">Em Execução Direta</option>
+                <option>Pausado</option>
+                <option>Continuidade</option>
+                <option>Concluído</option>
+                <option>Cancelado</option>
+              </select>
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Data inicial
+              <input id="filter-date-from" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            </label>
+            <label class="text-xs font-semibold text-[#60656b]">Data final
+              <input id="filter-date-to" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            </label>
+          </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="mb-5 grid gap-4 lg:grid-cols-2">
+          <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+            <h3 class="mb-3 text-sm font-bold text-[#001e24]">Progresso por Turno (% Concluído)</h3>
+            <canvas id="turn-chart" height="200"></canvas>
+          </article>
+          <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+            <h3 class="mb-3 text-sm font-bold text-[#001e24]">Status Geral das Atividades</h3>
+            <canvas id="status-chart" height="200"></canvas>
+          </article>
+        </div>
+
+        <!-- Cards de Andamento On-Time com Pessoas e Horas -->
+        <div id="cards-section" class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm md:p-5">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#d8dedc] pb-3">
+            <div>
+              <h3 class="font-bold text-[#001e24]">Andamento On-Time — Atividades Programadas</h3>
+              <p class="text-xs text-[#60656b]">Cada card exibe o efetivo planejado (MO) e a carga horária estimada (MO × 06:33h). Clique para ver detalhes e fotos.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="filtered-summary-badge" class="rounded-full border border-[#00959e]/30 bg-[#00959e]/10 px-3 py-1 text-xs font-bold text-[#003c49]"></span>
+              <span id="row-count" class="rounded-full bg-[#f0f2ed] px-3 py-1 text-xs font-bold text-[#003c49]"></span>
+            </div>
+          </div>
+
+          <div id="activity-cards-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 2. CADASTRO INDIVIDUAL E IMPORTAÇÃO EM LOTE                       -->
+      <!-- ================================================================= -->
       <section class="grid gap-5 lg:grid-cols-[1.1fr_.9fr]">
-        <form id="activity-form" class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <form id="activity-form" class="rounded-xl border border-[#d8dedc] bg-white p-5 shadow-sm">
           <input type="hidden" id="record-id">
-          <h2 id="form-title" class="mb-4 font-bold">Cadastrar atividade</h2>
+          <div class="mb-4 flex items-center justify-between">
+            <h2 id="form-title" class="font-bold text-[#001e24]">Cadastrar atividade</h2>
+            <span id="form-hours-preview" class="rounded-full bg-[#00959e]/10 px-3 py-1 text-xs font-bold text-[#00959e]">Estimativa: 00:00h</span>
+          </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <label class="text-sm font-semibold">Data programada (DD/MM/AAAA)<input id="data_programada" type="date" lang="pt-BR" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
             <label class="text-sm font-semibold">Turno<select id="turno" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select></label>
@@ -54,41 +211,190 @@
             <label class="text-sm font-semibold">UTE<input id="ute" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 8300"></label>
             <label class="text-sm font-semibold">Tipo<select id="tipo" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>TÉCNICA</option><option>ESTÉTICA</option></select></label>
             <label class="text-sm font-semibold">Cenário<select id="cenario" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"><option value="">Selecione</option><option>COM PRODUÇÃO</option><option>SEM PRODUÇÃO</option></select></label>
-            <label class="text-sm font-semibold">MO planejada<input id="mo_planejada" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 4"></label>
+            <label class="text-sm font-semibold">MO planejada (pessoas)<input id="mo_planejada" type="number" min="0" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Ex.: 4"></label>
             <label class="text-sm font-semibold sm:col-span-2">Líder responsável<input id="lider_responsavel" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nome do líder"></label>
             <label class="text-sm font-semibold sm:col-span-2">Supervisor responsável pelo turno<input id="supervisor" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" placeholder="Nome do supervisor"></label>
           </div>
-          <div class="mt-5 flex gap-2"><button id="save-btn" type="submit" class="rounded-lg bg-sky-600 px-5 py-3 font-bold text-white">Salvar atividade</button><button id="cancel-edit" type="button" class="hidden rounded-lg border border-slate-300 px-5 py-3">Cancelar edição</button></div>
+          <div class="mt-5 flex gap-2"><button id="save-btn" type="submit" class="rounded-lg bg-[#00959e] px-5 py-3 font-bold text-white hover:bg-[#003c49]">Salvar atividade</button><button id="cancel-edit" type="button" class="hidden rounded-lg border border-slate-300 px-5 py-3">Cancelar edição</button></div>
         </form>
 
-        <section class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 class="font-bold">Importação em lote</h2>
-          <p class="mt-1 text-xs text-slate-500">Selecione um arquivo Excel (.xlsx) ou cole/importe CSV. O formato da planilha pode incluir o campo Supervisor; quando informado, ele fica vinculado ao turno da atividade.</p>
+        <section class="rounded-xl border border-[#d8dedc] bg-white p-5 shadow-sm">
+          <h2 class="font-bold text-[#001e24]">Importação em lote</h2>
+          <p class="mt-1 text-xs text-[#60656b]">Selecione um arquivo Excel (.xlsx) ou cole/importe CSV. O formato da planilha pode incluir o campo Supervisor; quando informado, ele fica vinculado ao turno da atividade.</p>
           <textarea id="bulk-text" rows="9" class="mt-3 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="4020;4020;MONTAGEM;MONTAGEM;Limpeza luminárias;MONTAGEM;7;C;8300;TÉCNICA;3º;SEM PRODUÇÃO;2026-12-12;Rafael;4"></textarea>
           <input id="csv-file" type="file" accept=".xlsx,.xls,.csv,text/csv,.txt" class="mt-3 block w-full text-sm">
           <p id="import-status" class="mt-2 min-h-5 text-xs font-semibold text-slate-500"></p>
-          <button id="bulk-btn" class="mt-3 w-full rounded-lg bg-slate-900 px-4 py-3 font-bold text-white">Importar itens</button>
+          <button id="bulk-btn" class="mt-3 w-full rounded-lg bg-[#001e24] px-4 py-3 font-bold text-white hover:bg-[#003c49]">Importar itens</button>
         </section>
       </section>
 
-      <section class="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div class="flex items-center justify-between border-b px-4 py-3"><h2 class="font-bold">Itens programados</h2><span id="list-count" class="text-xs text-slate-500"></span></div>
-        <div class="overflow-x-auto"><table class="w-full min-w-[900px] text-left text-sm"><thead class="bg-slate-50 text-xs uppercase text-slate-500"><tr><th class="px-4 py-3">Data</th><th class="px-4 py-3">Turno</th><th class="px-4 py-3">Instalação</th><th class="px-4 py-3">Atividade</th><th class="px-4 py-3">Ciclo</th><th class="px-4 py-3">Líder</th><th class="px-4 py-3">Supervisor</th><th class="px-4 py-3">MO planejada / real / média</th><th class="px-4 py-3">Ações</th></tr></thead><tbody id="planning-rows"></tbody></table></div>
+      <!-- ================================================================= -->
+      <!-- 3. TABELA COMPLETA DE ITENS PROGRAMADOS                           -->
+      <!-- ================================================================= -->
+      <section class="overflow-hidden rounded-xl border border-[#d8dedc] bg-white shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#d8dedc] px-4 py-3">
+          <h2 class="font-bold text-[#001e24]">Itens programados (Base Geral)</h2>
+          <span id="list-count" class="text-xs font-bold text-[#60656b]"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[1050px] text-left text-sm">
+            <thead class="bg-[#f0f2ed] text-xs uppercase text-[#60656b]">
+              <tr>
+                <th class="px-4 py-3">Data</th>
+                <th class="px-4 py-3">Turno</th>
+                <th class="px-4 py-3">Instalação</th>
+                <th class="px-4 py-3">Atividade</th>
+                <th class="px-4 py-3">Ciclo</th>
+                <th class="px-4 py-3">Líder</th>
+                <th class="px-4 py-3">Supervisor</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">MO plan. / real / média</th>
+                <th class="px-4 py-3">Horas Est. (06:33h)</th>
+                <th class="px-4 py-3">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="planning-rows"></tbody>
+          </table>
+        </div>
       </section>
     </div>
   </main>
+
+  <!-- MODAL DE DETALHES DA ATIVIDADE -->
+  <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <section class="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <header class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#d8dedc] bg-white px-5 py-4">
+        <div>
+          <p id="modal-cycle" class="text-xs font-bold uppercase tracking-widest text-[#00959e]"></p>
+          <h2 id="modal-title" class="mt-1 text-lg font-bold text-[#001e24]"></h2>
+        </div>
+        <div class="flex shrink-0 gap-2">
+          <button id="modal-prev" type="button" class="min-h-10 rounded-lg border border-[#bcc9c8] px-3 py-2 font-bold text-[#003c49]" aria-label="Atividade anterior">←</button>
+          <button id="modal-next" type="button" class="min-h-10 rounded-lg border border-[#bcc9c8] px-3 py-2 font-bold text-[#003c49]" aria-label="Próxima atividade">→</button>
+          <button id="close-modal" type="button" class="min-h-10 rounded-lg border border-[#bcc9c8] px-3 py-2 font-bold text-[#003c49]" aria-label="Fechar">Fechar</button>
+        </div>
+      </header>
+      <div class="p-5">
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Instalação</p><strong id="modal-installation" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Líder</p><strong id="modal-leader" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Supervisor</p><strong id="modal-supervisor" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Turno</p><strong id="modal-turn" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg bg-[#f0f2ed] p-3"><p class="text-xs text-[#60656b]">Status</p><strong id="modal-status" class="mt-1 block text-sm"></strong></div>
+          <div class="rounded-lg border border-[#00959e]/30 bg-[#00959e]/10 p-3"><p class="text-xs font-semibold text-[#003c49]">Pessoas / Horas Est.</p><strong id="modal-mo-hours" class="mt-1 block text-sm text-[#00959e]"></strong></div>
+        </div>
+        <div class="mt-4 rounded-lg border border-[#d8dedc] p-4">
+          <p class="text-xs font-bold uppercase text-[#60656b]">Observações</p>
+          <p id="modal-observation" class="mt-2 text-sm text-[#1c1b1f]"></p>
+        </div>
+        <div id="modal-pause-details" class="mt-4 hidden rounded-lg border border-orange-200 bg-orange-50 p-4">
+          <p class="text-xs font-bold uppercase text-orange-700">Dados da pausa da frente</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Data/Hora da pausa:</strong> <span id="modal-pause-date"></span></p>
+            <p class="text-sm"><strong>Prévia de retorno:</strong> <span id="modal-pause-return"></span></p>
+            <p class="text-sm sm:col-span-2"><strong>Motivo da pausa:</strong> <span id="modal-pause-reason"></span></p>
+          </div>
+        </div>
+        <div id="modal-continuity-details" class="mt-4 hidden rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+          <p class="text-xs font-bold uppercase text-indigo-700">Dados de continuidade da atividade</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Líder de continuidade:</strong> <span id="modal-continuity-leader"></span></p>
+            <p class="text-sm"><strong>Turno de continuidade:</strong> <span id="modal-continuity-turn"></span></p>
+          </div>
+        </div>
+        <div id="modal-blocked-details" class="mt-4 hidden rounded-lg border border-rose-200 bg-rose-50 p-4">
+          <p class="text-xs font-bold uppercase text-rose-700">Dados do cancelamento</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Data/Hora:</strong> <span id="modal-blocked-date"></span></p>
+            <p class="text-sm"><strong>Responsável Stellantis:</strong> <span id="modal-blocked-responsible"></span></p>
+            <p class="text-sm sm:col-span-2"><strong>Local de realocação da MO:</strong> <span id="modal-blocked-relocation"></span></p>
+          </div>
+        </div>
+        <div class="mt-5 grid gap-5 md:grid-cols-2">
+          <section>
+            <h3 class="mb-3 font-bold text-[#001e24]">Fotos Antes</h3>
+            <div id="modal-before" class="grid grid-cols-2 gap-2"></div>
+          </section>
+          <section>
+            <h3 class="mb-3 font-bold text-[#001e24]">Fotos Depois</h3>
+            <div id="modal-after" class="grid grid-cols-2 gap-2"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <div id="toast-container" class="fixed right-4 top-4 z-50 flex flex-col gap-2"></div>
 
   <script>
+    // 06:33h por pessoa = 6 * 60 + 33 = 393 minutos
+    const MINUTES_PER_PERSON = (6 * 60) + 33;
+
     let planningRows = [];
     let importedExcelPayload = [];
+    let turnChart, statusChart, activeKpi = "", activeModalId = null;
+
+    const badge = {
+      "Pendente": "bg-amber-100 text-amber-800 border border-amber-300",
+      "Em Andamento": "bg-sky-100 text-sky-800 border border-sky-300",
+      "Pausado": "bg-yellow-100 text-yellow-800 border border-yellow-300",
+      "Continuidade": "bg-indigo-100 text-indigo-800 border border-indigo-300",
+      "Concluído": "bg-emerald-100 text-emerald-800 border border-emerald-300",
+      "Cancelado": "bg-rose-100 text-rose-800 border border-rose-300",
+      "Bloqueado": "bg-rose-100 text-rose-800 border border-rose-300"
+    };
+
+    const cardAccent = {
+      "Pendente": "border-l-4 border-l-amber-400",
+      "Em Andamento": "border-l-4 border-l-[#00959e]",
+      "Pausado": "border-l-4 border-l-yellow-400",
+      "Continuidade": "border-l-4 border-l-indigo-500",
+      "Concluído": "border-l-4 border-l-emerald-500",
+      "Cancelado": "border-l-4 border-l-rose-500",
+      "Bloqueado": "border-l-4 border-l-rose-500"
+    };
+
+    function isCancelled(s) { return s === "Cancelado" || s === "Bloqueado"; }
+    function isInProgressGroup(s) { return s === "Em Andamento" || s === "Pausado" || s === "Continuidade"; }
+    function statusLabel(s) {
+      if (isCancelled(s)) return "Cancelado";
+      if (s === "Pausado") return "Frente Pausada";
+      if (s === "Continuidade") return "Em Continuidade";
+      return s || "Pendente";
+    }
+
+    function getPlannedPeople(row) {
+      const val = Number(row?.mo_planejada);
+      return Number.isFinite(val) && val > 0 ? val : 0;
+    }
+
+    function formatMinutesToHours(totalMinutes) {
+      const safeMin = Math.max(0, Math.round(totalMinutes || 0));
+      const h = Math.floor(safeMin / 60);
+      const m = safeMin % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}h`;
+    }
+
+    function calcPlannedHours(peopleCount) {
+      return formatMinutesToHours((Number(peopleCount) || 0) * MINUTES_PER_PERSON);
+    }
+
+    function summarizeRows(rows) {
+      const totalPeople = rows.reduce((sum, r) => sum + getPlannedPeople(r), 0);
+      const totalMinutes = totalPeople * MINUTES_PER_PERSON;
+      return {
+        count: rows.length,
+        people: totalPeople,
+        hoursLabel: formatMinutesToHours(totalMinutes)
+      };
+    }
 
     function toast(message, type = "success") {
-      const toast = document.createElement("div");
-      toast.className = `rounded-lg border px-4 py-3 text-sm font-semibold shadow-lg ${type === "error" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`;
-      toast.textContent = message;
-      document.getElementById("toast-container").appendChild(toast);
-      setTimeout(() => toast.remove(), 3000);
+      const toastEl = document.createElement("div");
+      toastEl.className = `rounded-lg border px-4 py-3 text-sm font-semibold shadow-lg ${type === "error" ? "border-rose-300 bg-rose-50 text-rose-700" : "border-emerald-300 bg-emerald-50 text-emerald-700"}`;
+      toastEl.textContent = message;
+      document.getElementById("toast-container").appendChild(toastEl);
+      setTimeout(() => toastEl.remove(), 3000);
     }
 
     function setLoading(button, loading, text) {
@@ -102,10 +408,18 @@
       return div.innerHTML;
     }
 
+    function updateFormHoursPreview() {
+      const mo = Number(document.getElementById("mo_planejada").value) || 0;
+      document.getElementById("form-hours-preview").textContent = `Estimativa: ${calcPlannedHours(mo)}`;
+    }
+    document.getElementById("mo_planejada").addEventListener("input", updateFormHoursPreview);
+
     function openApp() {
       document.getElementById("login-panel").classList.add("hidden");
       document.getElementById("app").classList.remove("hidden");
+      document.getElementById("logout-btn").classList.remove("hidden");
       document.getElementById("data_programada").value = getTodaySaoPaulo();
+      updateFormHoursPreview();
       loadRows();
     }
 
@@ -120,22 +434,442 @@
       sessionStorage.setItem("planning_access", "true");
       openApp();
     });
+    document.getElementById("access-key").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("login-btn").click();
+    });
     document.getElementById("logout-btn").addEventListener("click", () => {
       sessionStorage.removeItem("planning_access");
       location.reload();
     });
     if (sessionStorage.getItem("planning_access") === "true") openApp();
 
+    // =========================================================================
+    // DASHBOARD: FILTROS, KPIS, GRÁFICOS E CARDS
+    // =========================================================================
+    function unique(field) {
+      return [...new Set(planningRows.map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }
+
+    function fillDashboardOptions() {
+      [
+        ["filter-area", "instalacao", "Todas"],
+        ["filter-leader", "lider_responsavel", "Todos"],
+        ["filter-supervisor", "supervisor", "Todos"]
+      ].forEach(([id, field, defaultLabel]) => {
+        const select = document.getElementById(id);
+        const currentVal = select.value;
+        select.innerHTML = `<option value="">${defaultLabel}</option>`;
+        if (id === "filter-supervisor" && planningRows.some(r => !r.supervisor)) {
+          select.add(new Option("Sem supervisor cadastrado", "__SEM_SUPERVISOR__"));
+        }
+        unique(field).forEach(x => select.add(new Option(x, x)));
+        select.value = currentVal;
+      });
+    }
+
+    function matchesBaseFilters(r) {
+      const v = id => document.getElementById(id).value;
+      const leader = v("filter-leader");
+      const turn = v("filter-turn");
+      const supervisor = v("filter-supervisor");
+      const area = v("filter-area");
+      const dateFrom = v("filter-date-from");
+      const dateTo = v("filter-date-to");
+
+      return (
+        (!dateFrom || r.data_programada >= dateFrom) &&
+        (!dateTo || r.data_programada <= dateTo) &&
+        (!turn || normalizeTurno(r.turno) === normalizeTurno(turn)) &&
+        (!area || (r.instalacao === area || r.area_local === area || r.unidade === area)) &&
+        (!leader || String(r.lider_responsavel || "").trim().toLocaleLowerCase("pt-BR") === leader.trim().toLocaleLowerCase("pt-BR")) &&
+        (!supervisor || (supervisor === "__SEM_SUPERVISOR__"
+          ? !r.supervisor
+          : String(r.supervisor || "").trim().toLocaleLowerCase("pt-BR") === supervisor.trim().toLocaleLowerCase("pt-BR")))
+      );
+    }
+
+    function filteredRows() {
+      const statusFilter = document.getElementById("filter-status").value;
+      return planningRows.filter(r =>
+        matchesBaseFilters(r) &&
+        (!statusFilter || (
+          statusFilter === "Cancelado"
+            ? isCancelled(r.status)
+            : statusFilter === "Em Andamento"
+              ? isInProgressGroup(r.status)
+              : statusFilter === "Em Execução Direta"
+                ? r.status === "Em Andamento"
+                : r.status === statusFilter
+        ))
+      );
+    }
+
+    function navigateByKpi(status, kpiId) {
+      const filter = document.getElementById("filter-status");
+      const isSame = activeKpi === kpiId;
+      activeKpi = isSame ? "" : kpiId;
+      filter.value = isSame ? "" : status;
+      renderDashboard();
+      document.getElementById("cards-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function photoGrid(urls, emptyText) {
+      if (!Array.isArray(urls) || !urls.length) {
+        return `<p class="rounded-lg border border-dashed border-[#d8dedc] p-4 text-center text-sm text-[#60656b]">${emptyText}</p>`;
+      }
+      return urls.map((url, index) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-[#d8dedc] bg-[#f0f2ed]"><img src="${escapeHtml(url)}" alt="Registro ${index + 1}" class="h-44 w-full object-cover"></a>`).join("");
+    }
+
+    function openActivityModal(id) {
+      const row = planningRows.find(item => String(item.id) === String(id));
+      if (!row) return;
+      activeModalId = String(id);
+      const mo = getPlannedPeople(row);
+      const hoursStr = calcPlannedHours(mo);
+
+      document.getElementById("modal-cycle").textContent = "Ciclo " + String(row.codigo_ciclo || row.ciclo || "-");
+      document.getElementById("modal-title").textContent = row.descricao_atividade || row.atividade || "Atividade";
+      document.getElementById("modal-installation").textContent = row.area_local || row.unidade || row.instalacao || "-";
+      document.getElementById("modal-leader").textContent = row.lider_responsavel || "-";
+      document.getElementById("modal-supervisor").textContent = row.supervisor || "-";
+      document.getElementById("modal-turn").textContent = row.turno || "-";
+      document.getElementById("modal-status").textContent = statusLabel(row.status);
+      document.getElementById("modal-mo-hours").textContent = `${mo} pessoa(s) · ${hoursStr}`;
+      document.getElementById("modal-observation").textContent = row.observacao || "Nenhuma observação registrada.";
+
+      const pauseDetails = document.getElementById("modal-pause-details");
+      if (row.pausa_motivo || row.status === "Pausado") {
+        pauseDetails.classList.remove("hidden");
+        document.getElementById("modal-pause-date").textContent = formatDateTimePt(row.pausa_data_hora);
+        document.getElementById("modal-pause-return").textContent = row.pausa_previa_retorno || "-";
+        document.getElementById("modal-pause-reason").textContent = row.pausa_motivo || "-";
+      } else {
+        pauseDetails.classList.add("hidden");
+      }
+
+      const contDetails = document.getElementById("modal-continuity-details");
+      if (row.continuidade_lider || row.status === "Continuidade") {
+        contDetails.classList.remove("hidden");
+        document.getElementById("modal-continuity-leader").textContent = row.continuidade_lider || "-";
+        document.getElementById("modal-continuity-turn").textContent = row.continuidade_turno || "-";
+      } else {
+        contDetails.classList.add("hidden");
+      }
+
+      const blockedDetails = document.getElementById("modal-blocked-details");
+      if (isCancelled(row.status)) {
+        blockedDetails.classList.remove("hidden");
+        document.getElementById("modal-blocked-date").textContent = formatDateTimePt(row.bloqueio_data_hora);
+        document.getElementById("modal-blocked-responsible").textContent = row.bloqueio_responsavel || "-";
+        document.getElementById("modal-blocked-relocation").textContent = row.bloqueio_local_realocacao || "-";
+      } else {
+        blockedDetails.classList.add("hidden");
+      }
+
+      document.getElementById("modal-before").innerHTML = photoGrid(row.fotos_antes, "Nenhuma foto do antes registrada.");
+      document.getElementById("modal-after").innerHTML = photoGrid(row.fotos_depois, "Nenhuma foto do depois registrada.");
+
+      const modal = document.getElementById("activity-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.classList.add("overflow-hidden");
+
+      const visibleRows = filteredRows();
+      const index = visibleRows.findIndex(item => String(item.id) === String(id));
+      document.getElementById("modal-prev").disabled = index <= 0;
+      document.getElementById("modal-next").disabled = index < 0 || index >= visibleRows.length - 1;
+      document.getElementById("modal-prev").classList.toggle("opacity-40", document.getElementById("modal-prev").disabled);
+      document.getElementById("modal-next").classList.toggle("opacity-40", document.getElementById("modal-next").disabled);
+    }
+
+    function closeActivityModal() {
+      const modal = document.getElementById("activity-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.classList.remove("overflow-hidden");
+      activeModalId = null;
+    }
+
+    function navigateActivityModal(direction) {
+      const visibleRows = filteredRows();
+      const index = visibleRows.findIndex(item => String(item.id) === String(activeModalId));
+      if (index < 0) return;
+      const next = visibleRows[index + direction];
+      if (next) openActivityModal(next.id);
+    }
+
+    function renderDashboard() {
+      const rows = filteredRows();
+      const periodRows = planningRows.filter(matchesBaseFilters);
+
+      const totalStats = summarizeRows(periodRows);
+      const progressStats = summarizeRows(periodRows.filter(r => isInProgressGroup(r.status)));
+      const completeStats = summarizeRows(periodRows.filter(r => r.status === "Concluído"));
+      const pendingStats = summarizeRows(periodRows.filter(r => r.status === "Pendente"));
+
+      document.getElementById("kpi-total").textContent = totalStats.count;
+      document.getElementById("kpi-total-mo").textContent = `${totalStats.people} pessoa(s)`;
+      document.getElementById("kpi-total-hours").textContent = totalStats.hoursLabel;
+
+      document.getElementById("kpi-progress").textContent = progressStats.count;
+      document.getElementById("kpi-progress-mo").textContent = `${progressStats.people} pessoa(s)`;
+      document.getElementById("kpi-progress-hours").textContent = progressStats.hoursLabel;
+
+      document.getElementById("kpi-complete").textContent = completeStats.count;
+      document.getElementById("kpi-complete-mo").textContent = `${completeStats.people} pessoa(s)`;
+      document.getElementById("kpi-complete-hours").textContent = completeStats.hoursLabel;
+
+      document.getElementById("kpi-pending").textContent = pendingStats.count;
+      document.getElementById("kpi-pending-mo").textContent = `${pendingStats.people} pessoa(s)`;
+      document.getElementById("kpi-pending-hours").textContent = pendingStats.hoursLabel;
+
+      const rate = totalStats.count ? Math.round((completeStats.count / totalStats.count) * 100) : 0;
+      document.getElementById("kpi-rate").textContent = `${rate}%`;
+      document.getElementById("kpi-rate-detail").textContent = `${completeStats.count} de ${totalStats.count} atividade(s)`;
+
+      document.querySelectorAll(".kpi-card").forEach(card => {
+        const kpiId = card.dataset.kpiId || "";
+        card.classList.toggle("ring-2", kpiId === activeKpi);
+        card.classList.toggle("ring-[#00959e]", kpiId === activeKpi);
+      });
+
+      const filteredStats = summarizeRows(rows);
+      document.getElementById("row-count").textContent = `${rows.length} atividade(s)`;
+      document.getElementById("filtered-summary-badge").textContent = `Filtro atual: ${filteredStats.people} pessoa(s) · ${filteredStats.hoursLabel}`;
+
+      const cardsGrid = document.getElementById("activity-cards-grid");
+      cardsGrid.innerHTML = rows.map(r => {
+        const photosAntesCount = Array.isArray(r.fotos_antes) ? r.fotos_antes.length : 0;
+        const photosDepoisCount = Array.isArray(r.fotos_depois) ? r.fotos_depois.length : 0;
+        const moPlan = getPlannedPeople(r);
+        const estHours = calcPlannedHours(moPlan);
+
+        return `
+          <article data-cycle-id="${escapeHtml(r.id)}" class="activity-card flex cursor-pointer flex-col justify-between rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00959e] hover:shadow-md ${cardAccent[r.status] || ""}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[#00959e]">
+                  ${escapeHtml(r.turno || "-")} · Ciclo ${escapeHtml(r.codigo_ciclo || r.ciclo || "-")} · ${formatDatePt(r.data_programada)}
+                </span>
+                <span class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${badge[r.status] || ""}">
+                  ${escapeHtml(statusLabel(r.status))}
+                </span>
+              </div>
+
+              <h4 class="mt-2 text-base font-bold text-[#001e24]">${escapeHtml(r.instalacao || r.area_local || r.unidade || "-")}</h4>
+              <p class="mt-1 text-sm font-medium leading-snug text-[#1c1b1f]">${escapeHtml(r.descricao_atividade || r.atividade || "-")}</p>
+
+              <!-- Bloco Destaque: Pessoas Programadas x Horas Estimadas (06:33h) -->
+              <div class="mt-3 grid grid-cols-2 gap-2 rounded-lg border border-[#00959e]/25 bg-[#00959e]/5 p-2.5 text-xs">
+                <div>
+                  <span class="block text-[#60656b]">Pessoas Programadas</span>
+                  <strong class="text-sm text-[#001e24]">${moPlan > 0 ? `${moPlan} pessoa(s)` : "Não informado"}</strong>
+                </div>
+                <div>
+                  <span class="block text-[#60656b]">Horas Estimadas (06:33h)</span>
+                  <strong class="text-sm text-[#00959e]">${estHours}</strong>
+                </div>
+              </div>
+
+              <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-lg bg-[#f0f2ed] p-2">
+                  <span class="block text-[#60656b]">Líder</span>
+                  <strong class="text-[#001e24]">${escapeHtml(r.lider_responsavel || "-")}</strong>
+                </div>
+                <div class="rounded-lg bg-[#f0f2ed] p-2">
+                  <span class="block text-[#60656b]">Supervisor</span>
+                  <strong class="text-[#001e24]">${escapeHtml(r.supervisor || "-")}</strong>
+                </div>
+              </div>
+
+              <div class="mt-2 grid grid-cols-2 gap-2 text-xs text-[#60656b]">
+                <div><span class="font-semibold">Início:</span> ${formatDateTimePt(r.inicio_real)}</div>
+                <div><span class="font-semibold">Conclusão:</span> ${formatDateTimePt(r.fim_real)}</div>
+              </div>
+
+              ${r.status === "Pausado" ? `
+                <div class="mt-2 rounded-lg border border-yellow-300 bg-yellow-50 p-2 text-xs text-yellow-900">
+                  <strong>Frente Pausada:</strong> ${escapeHtml(r.pausa_motivo || "-")}<br>
+                  <strong>Prévia retorno:</strong> ${escapeHtml(r.pausa_previa_retorno || "-")}
+                </div>` : ""}
+
+              ${(r.status === "Continuidade" || r.continuidade_lider) ? `
+                <div class="mt-2 rounded-lg border border-indigo-200 bg-indigo-50 p-2 text-xs text-indigo-900">
+                  <strong>Continuidade:</strong> ${escapeHtml(r.continuidade_lider || "-")} (${escapeHtml(r.continuidade_turno || "-")})
+                </div>` : ""}
+
+              ${isCancelled(r.status) && r.bloqueio_responsavel ? `
+                <div class="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900">
+                  <strong>Resp. Stellantis:</strong> ${escapeHtml(r.bloqueio_responsavel)}${r.bloqueio_local_realocacao ? ` · <strong>Realocação:</strong> ${escapeHtml(r.bloqueio_local_realocacao)}` : ""}
+                </div>` : ""}
+            </div>
+
+            <div class="mt-3 flex items-center justify-between border-t border-[#d8dedc] pt-2.5 text-xs text-[#60656b]">
+              <span>${photosAntesCount} foto(s) antes · ${photosDepoisCount} foto(s) depois</span>
+              <span class="font-bold text-[#00959e]">Ver detalhes →</span>
+            </div>
+          </article>`;
+      }).join("") || `<p class="col-span-full py-10 text-center text-sm text-[#60656b]">Nenhuma atividade encontrada para os filtros selecionados.</p>`;
+
+      document.querySelectorAll(".activity-card").forEach(card => {
+        card.addEventListener("click", () => openActivityModal(card.dataset.cycleId));
+      });
+
+      const turns = ["1º Turno", "2º Turno", "3º Turno", "ADM"];
+      const turnData = turns.map(t => {
+        const x = rows.filter(r => normalizeTurno(r.turno) === t);
+        return x.length ? Math.round(x.filter(r => r.status === "Concluído").length / x.length * 100) : 0;
+      });
+      const statusCounts = [
+        rows.filter(r => r.status === "Pendente").length,
+        rows.filter(r => r.status === "Em Andamento").length,
+        rows.filter(r => r.status === "Pausado").length,
+        rows.filter(r => r.status === "Continuidade").length,
+        rows.filter(r => r.status === "Concluído").length,
+        rows.filter(r => isCancelled(r.status)).length
+      ];
+
+      turnChart?.destroy();
+      turnChart = new Chart(document.getElementById("turn-chart"), {
+        type: "bar",
+        data: {
+          labels: turns,
+          datasets: [{
+            label: "% Concluído",
+            data: turnData,
+            backgroundColor: ["#00959e", "#003c49", "#f18014", "#bcc9c8"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%", color: "#60656b" }, grid: { color: "#e4e7e5" } },
+            x: { ticks: { color: "#60656b" }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      statusChart?.destroy();
+      statusChart = new Chart(document.getElementById("status-chart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Pendente", "Em Andamento", "Frente Pausada", "Em Continuidade", "Concluído", "Cancelado"],
+          datasets: [{
+            data: statusCounts,
+            backgroundColor: ["#f18014", "#00959e", "#facc15", "#6366f1", "#003c49", "#e11d48"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          cutout: "65%",
+          plugins: { legend: { position: "bottom", labels: { color: "#60656b" } } }
+        }
+      });
+    }
+
+    // =========================================================================
+    // CARREGAMENTO DE DADOS E TABELA DE PLANEJAMENTO
+    // =========================================================================
     async function loadRows() {
       if (!supabaseClient) { toast("Configure o Supabase em config.js", "error"); return; }
       const { data, error } = await supabaseClient.from(TABLE_NAME).select("*").order("data_programada", { ascending: false }).order("created_at", { ascending: false });
       if (error) { toast(error.message, "error"); return; }
       planningRows = data || [];
-      document.getElementById("list-count").textContent = `${planningRows.length} registro(s)`;
-      document.getElementById("planning-rows").innerHTML = planningRows.map(row => `
-        <tr class="border-t"><td class="px-4 py-3">${formatDatePt(row.data_programada)}</td><td class="px-4 py-3">${escapeHtml(row.turno)}</td><td class="px-4 py-3">${escapeHtml(row.unidade || row.instalacao)}</td><td class="max-w-xs px-4 py-3">${escapeHtml(row.descricao_atividade || row.atividade)}</td><td class="px-4 py-3">${escapeHtml(row.codigo_ciclo || row.ciclo)}</td><td class="px-4 py-3">${escapeHtml(row.lider_responsavel)}</td><td class="px-4 py-3">${escapeHtml(row.supervisor || "-")}</td><td class="px-4 py-3">${escapeHtml(row.mo_planejada)} / ${escapeHtml(row.mo_real ?? "-")} / ${escapeHtml(row.media_por_operacao ?? "-")}</td><td class="px-4 py-3"><button onclick="editRow('${row.id}')" class="mr-2 text-sky-700">Editar</button><button onclick="deleteRow('${row.id}')" class="text-rose-700">Excluir</button></td></tr>`).join("");
+
+      const dateFromInput = document.getElementById("filter-date-from");
+      const dateToInput = document.getElementById("filter-date-to");
+      if (planningRows.length && !dateFromInput.value && !dateToInput.value) {
+        const availableDates = [...new Set(planningRows.map(row => row.data_programada).filter(Boolean))].sort();
+        dateFromInput.value = availableDates[0] || "";
+        dateToInput.value = availableDates[availableDates.length - 1] || "";
+      }
+
+      fillDashboardOptions();
+      renderDashboard();
+
+      const totalBaseStats = summarizeRows(planningRows);
+      document.getElementById("list-count").textContent = `${planningRows.length} registro(s) · ${totalBaseStats.people} pessoa(s) · ${totalBaseStats.hoursLabel}`;
+      document.getElementById("planning-rows").innerHTML = planningRows.map(row => {
+        const moPlan = getPlannedPeople(row);
+        const estHours = calcPlannedHours(moPlan);
+        return `
+        <tr class="border-t border-[#d8dedc] hover:bg-[#f8faf9]">
+          <td class="whitespace-nowrap px-4 py-3">${formatDatePt(row.data_programada)}</td>
+          <td class="whitespace-nowrap px-4 py-3">${escapeHtml(row.turno)}</td>
+          <td class="px-4 py-3">${escapeHtml(row.unidade || row.instalacao)}</td>
+          <td class="max-w-xs px-4 py-3">${escapeHtml(row.descricao_atividade || row.atividade)}</td>
+          <td class="px-4 py-3">${escapeHtml(row.codigo_ciclo || row.ciclo)}</td>
+          <td class="px-4 py-3">${escapeHtml(row.lider_responsavel)}</td>
+          <td class="px-4 py-3">${escapeHtml(row.supervisor || "-")}</td>
+          <td class="whitespace-nowrap px-4 py-3"><span class="rounded-full px-2.5 py-0.5 text-xs font-bold ${badge[row.status] || ""}">${escapeHtml(statusLabel(row.status))}</span></td>
+          <td class="whitespace-nowrap px-4 py-3">${escapeHtml(row.mo_planejada ?? "-")} / ${escapeHtml(row.mo_real ?? "-")} / ${escapeHtml(row.media_por_operacao ?? "-")}</td>
+          <td class="whitespace-nowrap px-4 py-3 font-bold text-[#00959e]">${estHours}</td>
+          <td class="whitespace-nowrap px-4 py-3"><button onclick="editRow('${row.id}')" class="mr-2 font-semibold text-sky-700 hover:underline">Editar</button><button onclick="deleteRow('${row.id}')" class="font-semibold text-rose-700 hover:underline">Excluir</button></td>
+        </tr>`;
+      }).join("");
     }
 
+    // =========================================================================
+    // EVENTOS DOS FILTROS E MODAL DO DASHBOARD
+    // =========================================================================
+    ["filter-date-from", "filter-date-to", "filter-turn", "filter-supervisor", "filter-area", "filter-leader"].forEach(id =>
+      document.getElementById(id).addEventListener("change", renderDashboard)
+    );
+
+    document.querySelectorAll(".kpi-card").forEach(card => {
+      card.addEventListener("click", () => navigateByKpi(card.dataset.kpiStatus || "", card.dataset.kpiId || ""));
+    });
+
+    document.getElementById("filter-status").addEventListener("change", () => {
+      const status = document.getElementById("filter-status").value;
+      activeKpi = isInProgressGroup(status) || status === "Em Execução Direta"
+        ? "progress"
+        : status === "Concluído"
+          ? "complete"
+          : status === "Pendente"
+            ? "pending"
+            : status
+              ? ""
+              : "total";
+      renderDashboard();
+    });
+
+    document.getElementById("filter-date-from").addEventListener("change", () => {
+      const dateFrom = document.getElementById("filter-date-from");
+      const dateTo = document.getElementById("filter-date-to");
+      if (dateTo.value && dateFrom.value > dateTo.value) dateTo.value = dateFrom.value;
+      renderDashboard();
+    });
+
+    document.getElementById("filter-date-to").addEventListener("change", () => {
+      const dateFrom = document.getElementById("filter-date-from");
+      const dateTo = document.getElementById("filter-date-to");
+      if (dateFrom.value && dateTo.value < dateFrom.value) dateFrom.value = dateTo.value;
+      renderDashboard();
+    });
+
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      ["filter-date-from", "filter-date-to", "filter-turn", "filter-supervisor", "filter-area", "filter-leader", "filter-status"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      activeKpi = "";
+      renderDashboard();
+    });
+
+    document.getElementById("close-modal").addEventListener("click", closeActivityModal);
+    document.getElementById("modal-prev").addEventListener("click", () => navigateActivityModal(-1));
+    document.getElementById("modal-next").addEventListener("click", () => navigateActivityModal(1));
+    document.getElementById("activity-modal").addEventListener("click", event => {
+      if (event.target.id === "activity-modal") closeActivityModal();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeActivityModal();
+    });
+
+    // =========================================================================
+    // FORMULÁRIO INDIVIDUAL E IMPORTAÇÃO EM LOTE
+    // =========================================================================
     document.getElementById("activity-form").addEventListener("submit", async event => {
       event.preventDefault();
       const button = document.getElementById("save-btn");
@@ -178,6 +912,7 @@
       document.getElementById("data_programada").value = getTodaySaoPaulo();
       document.getElementById("form-title").textContent = "Cadastrar atividade";
       document.getElementById("cancel-edit").classList.add("hidden");
+      updateFormHoursPreview();
     }
     document.getElementById("cancel-edit").addEventListener("click", resetForm);
 
@@ -202,7 +937,8 @@
       document.getElementById("supervisor").value = row.supervisor || "";
       document.getElementById("form-title").textContent = "Editar atividade";
       document.getElementById("cancel-edit").classList.remove("hidden");
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      updateFormHoursPreview();
+      document.getElementById("activity-form").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     async function deleteRow(id) {
@@ -436,9 +1172,16 @@
       document.getElementById("bulk-text").value = "";
       importedExcelPayload = [];
       document.getElementById("csv-file").value = "";
+      document.getElementById("import-status").textContent = "";
       toast(`${payload.length} atividade(s) importada(s).`);
       await loadRows();
     });
+
+    if (supabaseClient) {
+      supabaseClient.channel("planejamento-dashboard").on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, () => {
+        if (sessionStorage.getItem("planning_access") === "true") loadRows();
+      }).subscribe();
+    }
   </script>
 </body>
 </html>
