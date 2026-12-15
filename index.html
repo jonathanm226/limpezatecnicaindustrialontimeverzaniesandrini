@@ -21,42 +21,124 @@
     <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-3 px-4 py-3 md:px-8">
       <div class="flex items-center gap-3">
         <img src="logo-verzani-sandrini.svg" alt="Verzani & Sandrini" class="brand-logo">
-        <div>        <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#00959e]">Report Operacional</p><h1 class="mt-1 text-base font-bold text-[#001e24] md:text-2xl">Limpeza Técnica Industrial — On-Time</h1></div>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-[0.24em] text-[#00959e]">Report Operacional</p>
+          <h1 class="mt-1 text-base font-bold text-[#001e24] md:text-2xl">Limpeza Técnica Industrial — On-Time</h1>
+        </div>
       </div>
-      <nav class="flex shrink-0 gap-2 text-sm"><a href="programacao.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Planejamento</a></nav>
+      <nav class="flex shrink-0 gap-2 text-sm">
+        <a href="execucao.html" class="rounded-lg bg-[#00959e] px-3 py-2 font-bold text-white hover:bg-[#003c49]">Execução</a>
+        <a href="programacao.html" class="rounded-lg border border-[#bcc9c8] px-3 py-2 text-[#003c49] hover:bg-[#f0f2ed]">Planejamento</a>
+      </nav>
     </div>
   </header>
+
   <main class="mx-auto max-w-[1500px] p-4 md:p-8">
-    <div id="config-alert" class="mb-4 hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"></div>
+    <div id="config-alert" class="mb-4 hidden rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800"></div>
+
+    <!-- KPIs -->
     <section class="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">
-      <button type="button" data-kpi-id="total" data-kpi-status="" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Total Programado</p><strong id="kpi-total" class="mt-2 block text-3xl text-[#001e24]">0</strong></button>
-      <button type="button" data-kpi-id="progress" data-kpi-status="Em Andamento" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Em Andamento</p><strong id="kpi-progress" class="mt-2 block text-3xl text-[#00959e]">0</strong></button>
-      <button type="button" data-kpi-id="complete" data-kpi-status="Concluído" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]"><p class="text-xs text-[#60656b]">Concluídas</p><strong id="kpi-complete" class="mt-2 block text-3xl text-[#00959e]">0</strong></button>
-      <button type="button" data-kpi-id="pending" data-kpi-status="Pendente" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#f18014]"><p class="text-xs text-[#60656b]">Pendentes</p><strong id="kpi-pending" class="mt-2 block text-3xl text-[#f18014]">0</strong></button>
-      <button type="button" data-kpi-id="rate" data-kpi-status="Concluído" class="kpi-card col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#003c49] lg:col-span-1"><p class="text-xs text-[#60656b]">Aderência / Conclusão</p><strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong></button>
+      <button type="button" data-kpi-id="total" data-kpi-status="" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]">
+        <p class="text-xs text-[#60656b]">Total Programado</p>
+        <strong id="kpi-total" class="mt-2 block text-3xl text-[#001e24]">0</strong>
+      </button>
+      <button type="button" data-kpi-id="progress" data-kpi-status="Em Andamento" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]">
+        <p class="text-xs text-[#60656b]">Em Andamento</p>
+        <strong id="kpi-progress" class="mt-2 block text-3xl text-[#00959e]">0</strong>
+      </button>
+      <button type="button" data-kpi-id="complete" data-kpi-status="Concluído" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#00959e]">
+        <p class="text-xs text-[#60656b]">Concluídas</p>
+        <strong id="kpi-complete" class="mt-2 block text-3xl text-[#00959e]">0</strong>
+      </button>
+      <button type="button" data-kpi-id="pending" data-kpi-status="Pendente" class="kpi-card rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#f18014]">
+        <p class="text-xs text-[#60656b]">Pendentes</p>
+        <strong id="kpi-pending" class="mt-2 block text-3xl text-[#f18014]">0</strong>
+      </button>
+      <button type="button" data-kpi-id="rate" data-kpi-status="Concluído" class="kpi-card col-span-2 rounded-xl border border-[#d8dedc] bg-white p-4 text-left shadow-sm hover:border-[#003c49] lg:col-span-1">
+        <p class="text-xs text-[#60656b]">Aderência / Conclusão</p>
+        <strong id="kpi-rate" class="mt-2 block text-3xl text-[#003c49]">0%</strong>
+      </button>
     </section>
+
+    <!-- Filtros no topo (incluindo Líder, Turno e Supervisor) -->
     <section class="mb-5 rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
-      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
-        <label class="text-xs text-[#60656b]">Data inicial<input id="filter-date-from" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
-        <label class="text-xs text-[#60656b]">Data final<input id="filter-date-to" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]"></label>
-        <label class="text-xs text-[#60656b]">Turno<select id="filter-turn" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option><option>1º Turno</option><option>2º Turno</option><option>3º Turno</option><option>ADM</option></select></label>
-        <label class="text-xs text-[#60656b]">Instalação / Área<select id="filter-area" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todas</option></select></label>
-        <label class="text-xs text-[#60656b]">Líder Responsável<select id="filter-leader" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option></select></label>
-        <label class="text-xs text-[#60656b]">Status<select id="filter-status" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm"><option value="">Todos</option><option>Pendente</option><option>Em Andamento</option><option>Concluído</option><option>Bloqueado</option></select></label>
-        <button id="clear-filters" class="mt-auto rounded-lg border border-[#bcc9c8] px-3 py-2 text-sm font-bold text-[#003c49] hover:bg-[#f0f2ed]">Limpar filtros</button>
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-xs font-bold uppercase tracking-wider text-[#60656b]">Filtros Operacionais</p>
+        <button id="clear-filters" type="button" class="text-xs font-bold text-[#00959e] hover:underline">Limpar filtros</button>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <label class="text-xs font-semibold text-[#60656b]">Líder Responsável
+          <select id="filter-leader" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Turno
+          <select id="filter-turn" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            <option value="">Todos</option>
+            <option>1º Turno</option>
+            <option>2º Turno</option>
+            <option>3º Turno</option>
+            <option>ADM</option>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Supervisor
+          <select id="filter-supervisor" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Instalação / Área
+          <select id="filter-area" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            <option value="">Todas</option>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Status
+          <select id="filter-status" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+            <option value="">Todos</option>
+            <option>Pendente</option>
+            <option>Em Andamento</option>
+            <option>Pausado</option>
+            <option>Continuidade</option>
+            <option>Concluído</option>
+            <option>Cancelado</option>
+          </select>
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Data inicial
+          <input id="filter-date-from" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+        </label>
+        <label class="text-xs font-semibold text-[#60656b]">Data final
+          <input id="filter-date-to" type="date" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
+        </label>
       </div>
     </section>
+
+    <!-- Gráficos -->
     <section class="mb-5 grid gap-4 lg:grid-cols-2">
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><h2 class="mb-3 text-sm font-bold text-[#001e24]">Progresso por Turno</h2><canvas id="turn-chart" height="210"></canvas></article>
-      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm"><h2 class="mb-3 text-sm font-bold text-[#001e24]">Status Geral</h2><canvas id="status-chart" height="210"></canvas></article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-sm font-bold text-[#001e24]">Progresso por Turno</h2>
+        <canvas id="turn-chart" height="210"></canvas>
+      </article>
+      <article class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm">
+        <h2 class="mb-3 text-sm font-bold text-[#001e24]">Status Geral</h2>
+        <canvas id="status-chart" height="210"></canvas>
+      </article>
     </section>
-    <section class="overflow-hidden rounded-xl border border-[#d8dedc] bg-white shadow-sm">
-      <div class="flex items-center justify-between border-b border-[#d8dedc] px-4 py-3"><h2 class="font-bold text-[#001e24]">Tabela Detalhada On-Time</h2><span id="row-count" class="text-xs text-[#60656b]"></span></div>
-      <div class="hidden overflow-x-auto md:block"><table class="w-full min-w-[1100px] text-left text-sm"><thead class="bg-[#f0f2ed] text-xs uppercase text-[#60656b]"><tr><th class="px-4 py-3">Status</th><th class="px-4 py-3">Instalação</th><th class="px-4 py-3">Atividade</th><th class="px-4 py-3">Ciclo</th><th class="px-4 py-3">Turno</th><th class="px-4 py-3">Líder</th><th class="px-4 py-3">Início Real</th><th class="px-4 py-3">Conclusão Real</th><th class="px-4 py-3">Observações</th></tr></thead><tbody id="data-rows"></tbody></table></div>
-      <div id="mobile-activity-list" class="divide-y divide-[#d8dedc] md:hidden"></div>
+
+    <!-- Exibição das Atividades em Cards -->
+    <section id="cards-section" class="rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm md:p-5">
+      <div class="mb-4 flex items-center justify-between border-b border-[#d8dedc] pb-3">
+        <div>
+          <h2 class="font-bold text-[#001e24]">Atividades Programadas On-Time</h2>
+          <p class="text-xs text-[#60656b]">Clique em um card para visualizar fotos antes/depois e histórico completo.</p>
+        </div>
+        <span id="row-count" class="rounded-full bg-[#f0f2ed] px-3 py-1 text-xs font-bold text-[#003c49]"></span>
+      </div>
+
       <div id="loading" class="px-4 py-10 text-center text-[#60656b]">Carregando programação...</div>
+      <div id="activity-cards-grid" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"></div>
     </section>
   </main>
+
+  <!-- Modal de Detalhes -->
   <div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-3 md:p-6" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <section class="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
       <header class="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-[#d8dedc] bg-white px-5 py-4">
@@ -82,8 +164,23 @@
           <p class="text-xs font-bold uppercase text-[#60656b]">Observações</p>
           <p id="modal-observation" class="mt-2 text-sm text-[#1c1b1f]"></p>
         </div>
+        <div id="modal-pause-details" class="mt-4 hidden rounded-lg border border-orange-200 bg-orange-50 p-4">
+          <p class="text-xs font-bold uppercase text-orange-700">Dados da pausa da frente</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Data/Hora da pausa:</strong> <span id="modal-pause-date"></span></p>
+            <p class="text-sm"><strong>Prévia de retorno:</strong> <span id="modal-pause-return"></span></p>
+            <p class="text-sm sm:col-span-2"><strong>Motivo da pausa:</strong> <span id="modal-pause-reason"></span></p>
+          </div>
+        </div>
+        <div id="modal-continuity-details" class="mt-4 hidden rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+          <p class="text-xs font-bold uppercase text-indigo-700">Dados de continuidade da atividade</p>
+          <div class="mt-2 grid gap-2 sm:grid-cols-2">
+            <p class="text-sm"><strong>Líder de continuidade:</strong> <span id="modal-continuity-leader"></span></p>
+            <p class="text-sm"><strong>Turno de continuidade:</strong> <span id="modal-continuity-turn"></span></p>
+          </div>
+        </div>
         <div id="modal-blocked-details" class="mt-4 hidden rounded-lg border border-rose-200 bg-rose-50 p-4">
-          <p class="text-xs font-bold uppercase text-rose-700">Dados do bloqueio</p>
+          <p class="text-xs font-bold uppercase text-rose-700">Dados do cancelamento</p>
           <div class="mt-2 grid gap-2 sm:grid-cols-2">
             <p class="text-sm"><strong>Data/Hora:</strong> <span id="modal-blocked-date"></span></p>
             <p class="text-sm"><strong>Responsável Stellantis:</strong> <span id="modal-blocked-responsible"></span></p>
@@ -103,179 +200,413 @@
       </div>
     </section>
   </div>
+
   <script>
-    let allRows=[], turnChart, statusChart, activeKpi="", activeModalId=null;
-    const badge={"Pendente":"bg-amber-100 text-amber-800 border border-amber-300","Em Andamento":"bg-sky-100 text-sky-800 border border-sky-300","Concluído":"bg-emerald-100 text-emerald-800 border border-emerald-300","Bloqueado":"bg-rose-100 text-rose-800 border border-rose-300"};
-    function escapeHtml(v){const d=document.createElement("div");d.textContent=v??"";return d.innerHTML}
-    function photoGrid(urls, emptyText){
-      if(!Array.isArray(urls)||!urls.length)return `<p class="rounded-lg border border-dashed border-[#d8dedc] p-4 text-center text-sm text-[#60656b]">${emptyText}</p>`;
-      return urls.map((url,index)=>`<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-[#d8dedc] bg-[#f0f2ed]"><img src="${escapeHtml(url)}" alt="Registro ${index+1}" class="h-44 w-full object-cover"></a>`).join("");
+    let allRows = [], turnChart, statusChart, activeKpi = "", activeModalId = null;
+
+    const badge = {
+      "Pendente": "bg-amber-100 text-amber-800 border border-amber-300",
+      "Em Andamento": "bg-sky-100 text-sky-800 border border-sky-300",
+      "Pausado": "bg-orange-100 text-orange-800 border border-orange-300",
+      "Continuidade": "bg-indigo-100 text-indigo-800 border border-indigo-300",
+      "Concluído": "bg-emerald-100 text-emerald-800 border border-emerald-300",
+      "Cancelado": "bg-rose-100 text-rose-800 border border-rose-300",
+      "Bloqueado": "bg-rose-100 text-rose-800 border border-rose-300"
+    };
+
+    const cardAccent = {
+      "Pendente": "border-l-4 border-l-amber-400",
+      "Em Andamento": "border-l-4 border-l-[#00959e]",
+      "Pausado": "border-l-4 border-l-orange-500",
+      "Continuidade": "border-l-4 border-l-indigo-500",
+      "Concluído": "border-l-4 border-l-emerald-500",
+      "Cancelado": "border-l-4 border-l-rose-500",
+      "Bloqueado": "border-l-4 border-l-rose-500"
+    };
+
+    function isCancelled(s) { return s === "Cancelado" || s === "Bloqueado"; }
+    function statusLabel(s) {
+      if (isCancelled(s)) return "Cancelado";
+      if (s === "Pausado") return "Frente Pausada";
+      if (s === "Continuidade") return "Em Continuidade";
+      return s || "Pendente";
     }
-    function openActivity(id){
-      const row=allRows.find(item=>String(item.id)===String(id));
-      if(!row)return;
-      activeModalId=String(id);
-      document.getElementById("modal-cycle").textContent="Ciclo "+String(row.codigo_ciclo||row.ciclo||"-");
-      document.getElementById("modal-title").textContent=row.descricao_atividade||row.atividade||"Atividade";
-      document.getElementById("modal-installation").textContent=row.area_local||row.unidade||row.instalacao||"-";
-      document.getElementById("modal-leader").textContent=row.lider_responsavel||"-";
-      document.getElementById("modal-supervisor").textContent=row.supervisor||"-";
-      document.getElementById("modal-turn").textContent=row.turno||"-";
-      document.getElementById("modal-status").textContent=row.status||"-";
-      document.getElementById("modal-observation").textContent=row.observacao||"Nenhuma observação registrada.";
-      const blockedDetails=document.getElementById("modal-blocked-details");
-      if(row.status==="Bloqueado"){
+    function normalizeTurn(value) {
+      const text = String(value || "").trim();
+      if (/^1|1º/.test(text)) return "1º Turno";
+      if (/^2|2º/.test(text)) return "2º Turno";
+      if (/^3|3º/.test(text)) return "3º Turno";
+      if (/adm/i.test(text)) return "ADM";
+      return text;
+    }
+    function escapeHtml(v) {
+      const d = document.createElement("div");
+      d.textContent = v ?? "";
+      return d.innerHTML;
+    }
+    function photoGrid(urls, emptyText) {
+      if (!Array.isArray(urls) || !urls.length) {
+        return `<p class="rounded-lg border border-dashed border-[#d8dedc] p-4 text-center text-sm text-[#60656b]">${emptyText}</p>`;
+      }
+      return urls.map((url, index) => `<a href="${escapeHtml(url)}" target="_blank" rel="noopener" class="block overflow-hidden rounded-lg border border-[#d8dedc] bg-[#f0f2ed]"><img src="${escapeHtml(url)}" alt="Registro ${index + 1}" class="h-44 w-full object-cover"></a>`).join("");
+    }
+
+    function openActivity(id) {
+      const row = allRows.find(item => String(item.id) === String(id));
+      if (!row) return;
+      activeModalId = String(id);
+      document.getElementById("modal-cycle").textContent = "Ciclo " + String(row.codigo_ciclo || row.ciclo || "-");
+      document.getElementById("modal-title").textContent = row.descricao_atividade || row.atividade || "Atividade";
+      document.getElementById("modal-installation").textContent = row.area_local || row.unidade || row.instalacao || "-";
+      document.getElementById("modal-leader").textContent = row.lider_responsavel || "-";
+      document.getElementById("modal-supervisor").textContent = row.supervisor || "-";
+      document.getElementById("modal-turn").textContent = row.turno || "-";
+      document.getElementById("modal-status").textContent = statusLabel(row.status);
+      document.getElementById("modal-observation").textContent = row.observacao || "Nenhuma observação registrada.";
+
+      const pauseDetails = document.getElementById("modal-pause-details");
+      if (row.pausa_motivo || row.status === "Pausado") {
+        pauseDetails.classList.remove("hidden");
+        document.getElementById("modal-pause-date").textContent = formatDateTimePt(row.pausa_data_hora);
+        document.getElementById("modal-pause-return").textContent = row.pausa_previa_retorno || "-";
+        document.getElementById("modal-pause-reason").textContent = row.pausa_motivo || "-";
+      } else {
+        pauseDetails.classList.add("hidden");
+      }
+
+      const contDetails = document.getElementById("modal-continuity-details");
+      if (row.continuidade_lider || row.status === "Continuidade") {
+        contDetails.classList.remove("hidden");
+        document.getElementById("modal-continuity-leader").textContent = row.continuidade_lider || "-";
+        document.getElementById("modal-continuity-turn").textContent = row.continuidade_turno || "-";
+      } else {
+        contDetails.classList.add("hidden");
+      }
+
+      const blockedDetails = document.getElementById("modal-blocked-details");
+      if (isCancelled(row.status)) {
         blockedDetails.classList.remove("hidden");
-        document.getElementById("modal-blocked-date").textContent=formatDateTimePt(row.bloqueio_data_hora);
-        document.getElementById("modal-blocked-responsible").textContent=row.bloqueio_responsavel||"-";
-        document.getElementById("modal-blocked-relocation").textContent=row.bloqueio_local_realocacao||"-";
-      }else{
+        document.getElementById("modal-blocked-date").textContent = formatDateTimePt(row.bloqueio_data_hora);
+        document.getElementById("modal-blocked-responsible").textContent = row.bloqueio_responsavel || "-";
+        document.getElementById("modal-blocked-relocation").textContent = row.bloqueio_local_realocacao || "-";
+      } else {
         blockedDetails.classList.add("hidden");
       }
-      document.getElementById("modal-before").innerHTML=photoGrid(row.fotos_antes,"Nenhuma foto do antes registrada.");
-      document.getElementById("modal-after").innerHTML=photoGrid(row.fotos_depois,"Nenhuma foto do depois registrada.");
-      const modal=document.getElementById("activity-modal");
+
+      document.getElementById("modal-before").innerHTML = photoGrid(row.fotos_antes, "Nenhuma foto do antes registrada.");
+      document.getElementById("modal-after").innerHTML = photoGrid(row.fotos_depois, "Nenhuma foto do depois registrada.");
+
+      const modal = document.getElementById("activity-modal");
       modal.classList.remove("hidden");
       modal.classList.add("flex");
       document.body.classList.add("overflow-hidden");
-      const visibleRows=filtered();
-      const index=visibleRows.findIndex(item=>String(item.id)===String(id));
-      document.getElementById("modal-prev").disabled=index<=0;
-      document.getElementById("modal-next").disabled=index<0||index>=visibleRows.length-1;
-      document.getElementById("modal-prev").classList.toggle("opacity-40",document.getElementById("modal-prev").disabled);
-      document.getElementById("modal-next").classList.toggle("opacity-40",document.getElementById("modal-next").disabled);
+
+      const visibleRows = filtered();
+      const index = visibleRows.findIndex(item => String(item.id) === String(id));
+      document.getElementById("modal-prev").disabled = index <= 0;
+      document.getElementById("modal-next").disabled = index < 0 || index >= visibleRows.length - 1;
+      document.getElementById("modal-prev").classList.toggle("opacity-40", document.getElementById("modal-prev").disabled);
+      document.getElementById("modal-next").classList.toggle("opacity-40", document.getElementById("modal-next").disabled);
     }
-    function closeActivityModal(){
-      const modal=document.getElementById("activity-modal");
+
+    function closeActivityModal() {
+      const modal = document.getElementById("activity-modal");
       modal.classList.add("hidden");
       modal.classList.remove("flex");
       document.body.classList.remove("overflow-hidden");
-      activeModalId=null;
+      activeModalId = null;
     }
-    function navigateActivityModal(direction){
-      const visibleRows=filtered();
-      const index=visibleRows.findIndex(item=>String(item.id)===String(activeModalId));
-      if(index<0)return;
-      const next=visibleRows[index+direction];
-      if(next)openActivity(next.id);
+
+    function navigateActivityModal(direction) {
+      const visibleRows = filtered();
+      const index = visibleRows.findIndex(item => String(item.id) === String(activeModalId));
+      if (index < 0) return;
+      const next = visibleRows[index + direction];
+      if (next) openActivity(next.id);
     }
-    function unique(field){return [...new Set(allRows.map(r=>r[field]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"))}
-    function navigateByKpi(status,kpiId){
-      const filter=document.getElementById("filter-status");
-      const isSame=activeKpi===kpiId;
-      activeKpi=isSame?"":kpiId;
-      filter.value=isSame?"":status;
+
+    function unique(field) {
+      return [...new Set(allRows.map(r => r[field]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    }
+
+    function navigateByKpi(status, kpiId) {
+      const filter = document.getElementById("filter-status");
+      const isSame = activeKpi === kpiId;
+      activeKpi = isSame ? "" : kpiId;
+      filter.value = isSame ? "" : status;
       render();
-      document.querySelector("section.overflow-hidden")?.scrollIntoView({behavior:"smooth",block:"start"});
+      document.getElementById("cards-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-    function fillOptions(){
-      [["filter-area","instalacao"],["filter-leader","lider_responsavel"]].forEach(([id,field])=>{const s=document.getElementById(id),v=s.value;const label=id==="filter-area"?"Todas":"Todos";s.innerHTML=`<option value="">${label}</option>`;unique(field).forEach(x=>s.add(new Option(x,x)));s.value=v});
-    }
-    function filtered(){
-      const v=id=>document.getElementById(id).value;
-      return allRows.filter(r=>
-        (!v("filter-date-from")||r.data_programada>=v("filter-date-from")) &&
-        (!v("filter-date-to")||r.data_programada<=v("filter-date-to")) &&
-        (!v("filter-turn")||r.turno===v("filter-turn")) &&
-        (!v("filter-area")||r.instalacao===v("filter-area")) &&
-        (!v("filter-leader")||r.lider_responsavel===v("filter-leader")) &&
-        (!v("filter-status")||r.status===v("filter-status"))
-      );
-    }
-    function render(){
-      const rows=filtered();
-      const v=id=>document.getElementById(id).value;
-      const periodRows=allRows.filter(r=>
-        (!v("filter-date-from")||r.data_programada>=v("filter-date-from")) &&
-        (!v("filter-date-to")||r.data_programada<=v("filter-date-to")) &&
-        (!v("filter-turn")||r.turno===v("filter-turn")) &&
-        (!v("filter-area")||r.instalacao===v("filter-area")) &&
-        (!v("filter-leader")||r.lider_responsavel===v("filter-leader"))
-      );
-      const total=periodRows.length,complete=periodRows.filter(r=>r.status==="Concluído").length;
-      document.getElementById("kpi-total").textContent=total;
-      document.getElementById("kpi-progress").textContent=periodRows.filter(r=>r.status==="Em Andamento").length;
-      document.getElementById("kpi-complete").textContent=complete;
-      document.getElementById("kpi-pending").textContent=periodRows.filter(r=>r.status==="Pendente").length;
-      document.getElementById("kpi-rate").textContent=(total?Math.round(complete/total*100):0)+"%";
-      const activeStatus=document.getElementById("filter-status").value;
-      document.querySelectorAll(".kpi-card").forEach(card=>{
-        const kpiId=card.dataset.kpiId||"";
-        card.classList.toggle("ring-2",kpiId===activeKpi);
-        card.classList.toggle("ring-[#00959e]",kpiId===activeKpi);
+
+    function fillOptions() {
+      [
+        ["filter-area", "instalacao", "Todas"],
+        ["filter-leader", "lider_responsavel", "Todos"],
+        ["filter-supervisor", "supervisor", "Todos"]
+      ].forEach(([id, field, defaultLabel]) => {
+        const select = document.getElementById(id);
+        const currentVal = select.value;
+        select.innerHTML = `<option value="">${defaultLabel}</option>`;
+        if (id === "filter-supervisor" && allRows.some(r => !r.supervisor)) {
+          select.add(new Option("Sem supervisor cadastrado", "__SEM_SUPERVISOR__"));
+        }
+        unique(field).forEach(x => select.add(new Option(x, x)));
+        select.value = currentVal;
       });
-      document.getElementById("row-count").textContent=rows.length+" registro(s)";
-      document.getElementById("data-rows").innerHTML=rows.map(r=>`<tr class="border-t border-slate-800"><td class="px-4 py-3"><span class="rounded-full px-2 py-1 text-xs ${badge[r.status]||""}">${escapeHtml(r.status)}</span></td><td class="px-4 py-3 font-semibold">${escapeHtml(r.instalacao)}</td><td class="px-4 py-3"><button type="button" data-cycle-id="${escapeHtml(r.id)}" class="activity-button rounded-md px-1 py-1 text-left font-semibold text-[#00959e] underline decoration-dotted underline-offset-4 hover:bg-[#e8f4f4]">${escapeHtml(r.descricao_atividade||r.atividade)}</button></td><td class="px-4 py-3">${escapeHtml(r.codigo_ciclo||r.ciclo||"-")}</td><td class="px-4 py-3">${escapeHtml(r.turno)}</td><td class="px-4 py-3">${escapeHtml(r.lider_responsavel)}</td><td class="px-4 py-3">${formatDateTimePt(r.inicio_real)}</td><td class="px-4 py-3">${formatDateTimePt(r.fim_real)}</td><td class="max-w-xs px-4 py-3 text-slate-300">${escapeHtml(r.observacao||"-")}</td></tr>`).join("");
-      document.getElementById("mobile-activity-list").innerHTML=rows.map(r=>`
-        <article class="p-4">
-          <div class="flex items-start justify-between gap-3">
-            <button type="button" data-cycle-id="${escapeHtml(r.id)}" class="mobile-activity-button min-w-0 flex-1 text-left">
-              <p class="text-xs font-bold text-[#60656b]">${escapeHtml(r.codigo_ciclo||r.ciclo||"-")} · ${escapeHtml(r.turno)}</p>
-              <h3 class="mt-1 text-base font-bold leading-snug text-[#00959e]">${escapeHtml(r.descricao_atividade||r.atividade)}</h3>
-            </button>
-            <span class="shrink-0 whitespace-nowrap rounded-full px-2 py-1 text-xs font-bold ${badge[r.status]||""}">${escapeHtml(r.status)}</span>
-          </div>
-          <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <div class="rounded-lg bg-[#f0f2ed] p-2"><span class="block text-[#60656b]">Instalação</span><strong>${escapeHtml(r.instalacao||"-")}</strong></div>
-            <div class="rounded-lg bg-[#f0f2ed] p-2"><span class="block text-[#60656b]">Líder</span><strong>${escapeHtml(r.lider_responsavel||"-")}</strong></div>
-          </div>
-          ${r.observacao?`<p class="mt-2 line-clamp-2 text-xs text-[#60656b]">${escapeHtml(r.observacao)}</p>`:""}
-        </article>`).join("")||`<p class="p-8 text-center text-sm text-[#60656b]">Nenhuma atividade encontrada.</p>`;
-      document.querySelectorAll(".activity-button").forEach(button=>button.addEventListener("click",()=>openActivity(button.dataset.cycleId)));
-      document.querySelectorAll(".mobile-activity-button").forEach(button=>button.addEventListener("click",()=>openActivity(button.dataset.cycleId)));
-      const turns=["1º Turno","2º Turno","3º Turno","ADM"];
-      const turnData=turns.map(t=>{const x=rows.filter(r=>r.turno===t);return x.length?Math.round(x.filter(r=>r.status==="Concluído").length/x.length*100):0});
-      const statusCounts=["Pendente","Em Andamento","Concluído","Bloqueado"].map(s=>rows.filter(r=>r.status===s).length);
-      turnChart?.destroy();turnChart=new Chart(document.getElementById("turn-chart"),{type:"bar",data:{labels:turns,datasets:[{label:"% Concluído",data:turnData,backgroundColor:["#00959e","#003c49","#f18014","#bcc9c8"],borderRadius:6}]},options:{scales:{y:{beginAtZero:true,max:100,ticks:{callback:v=>v+"%",color:"#60656b"},grid:{color:"#e4e7e5"}},x:{ticks:{color:"#60656b"},grid:{display:false}}},plugins:{legend:{display:false}}}});
-      statusChart?.destroy();statusChart=new Chart(document.getElementById("status-chart"),{type:"doughnut",data:{labels:["Pendente","Em Andamento","Concluído","Bloqueado"],datasets:[{data:statusCounts,backgroundColor:["#f18014","#00959e","#003c49","#bcc9c8"],borderWidth:0}]},options:{cutout:"65%",plugins:{legend:{position:"bottom",labels:{color:"#60656b"}}}}});
     }
-    async function load(){
-      if(!isSupabaseConfigured){document.getElementById("loading").textContent="Aguardando configuração do Supabase.";document.getElementById("config-alert").textContent="Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo config.js.";document.getElementById("config-alert").classList.remove("hidden");return}
-      const {data,error}=await supabaseClient.from(TABLE_NAME).select("*").order("data_programada",{ascending:false}).order("created_at",{ascending:false});
-      if(error){document.getElementById("loading").textContent="Erro ao carregar: "+error.message;return}
-      allRows=data||[];
-      const dateFromInput=document.getElementById("filter-date-from");
-      const dateToInput=document.getElementById("filter-date-to");
-      if(allRows.length&&!dateFromInput.value&&!dateToInput.value){
-        const availableDates=[...new Set(allRows.map(row=>row.data_programada).filter(Boolean))].sort();
-        dateFromInput.value=availableDates[0]||"";
-        dateToInput.value=availableDates[availableDates.length-1]||"";
+
+    function matchesBaseFilters(r) {
+      const v = id => document.getElementById(id).value;
+      const leader = v("filter-leader");
+      const turn = v("filter-turn");
+      const supervisor = v("filter-supervisor");
+      const area = v("filter-area");
+      const dateFrom = v("filter-date-from");
+      const dateTo = v("filter-date-to");
+
+      return (
+        (!dateFrom || r.data_programada >= dateFrom) &&
+        (!dateTo || r.data_programada <= dateTo) &&
+        (!turn || normalizeTurn(r.turno) === normalizeTurn(turn)) &&
+        (!area || r.instalacao === area) &&
+        (!leader || String(r.lider_responsavel || "").trim().toLocaleLowerCase("pt-BR") === leader.trim().toLocaleLowerCase("pt-BR")) &&
+        (!supervisor || (supervisor === "__SEM_SUPERVISOR__"
+          ? !r.supervisor
+          : String(r.supervisor || "").trim().toLocaleLowerCase("pt-BR") === supervisor.trim().toLocaleLowerCase("pt-BR")))
+      );
+    }
+
+    function filtered() {
+      const statusFilter = document.getElementById("filter-status").value;
+      return allRows.filter(r =>
+        matchesBaseFilters(r) &&
+        (!statusFilter || (statusFilter === "Cancelado" ? isCancelled(r.status) : r.status === statusFilter))
+      );
+    }
+
+    function render() {
+      const rows = filtered();
+      const periodRows = allRows.filter(matchesBaseFilters);
+
+      const total = periodRows.length;
+      const complete = periodRows.filter(r => r.status === "Concluído").length;
+      document.getElementById("kpi-total").textContent = total;
+      document.getElementById("kpi-progress").textContent = periodRows.filter(r => r.status === "Em Andamento" || r.status === "Pausado" || r.status === "Continuidade").length;
+      document.getElementById("kpi-complete").textContent = complete;
+      document.getElementById("kpi-pending").textContent = periodRows.filter(r => r.status === "Pendente").length;
+      document.getElementById("kpi-rate").textContent = (total ? Math.round(complete / total * 100) : 0) + "%";
+
+      document.querySelectorAll(".kpi-card").forEach(card => {
+        const kpiId = card.dataset.kpiId || "";
+        card.classList.toggle("ring-2", kpiId === activeKpi);
+        card.classList.toggle("ring-[#00959e]", kpiId === activeKpi);
+      });
+
+      document.getElementById("row-count").textContent = rows.length + " registro(s)";
+
+      const cardsGrid = document.getElementById("activity-cards-grid");
+      cardsGrid.innerHTML = rows.map(r => {
+        const photosAntesCount = Array.isArray(r.fotos_antes) ? r.fotos_antes.length : 0;
+        const photosDepoisCount = Array.isArray(r.fotos_depois) ? r.fotos_depois.length : 0;
+
+        return `
+          <article data-cycle-id="${escapeHtml(r.id)}" class="activity-card flex cursor-pointer flex-col justify-between rounded-xl border border-[#d8dedc] bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[#00959e] hover:shadow-md ${cardAccent[r.status] || ""}">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-[#00959e]">
+                  ${escapeHtml(r.turno || "-")} · Ciclo ${escapeHtml(r.codigo_ciclo || r.ciclo || "-")} · ${formatDatePt(r.data_programada)}
+                </span>
+                <span class="shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${badge[r.status] || ""}">
+                  ${escapeHtml(statusLabel(r.status))}
+                </span>
+              </div>
+
+              <h3 class="mt-2 text-base font-bold text-[#001e24]">${escapeHtml(r.instalacao || "-")}</h3>
+              <p class="mt-1 text-sm font-medium leading-snug text-[#1c1b1f]">${escapeHtml(r.descricao_atividade || r.atividade || "-")}</p>
+
+              <div class="mt-3 grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-lg bg-[#f0f2ed] p-2">
+                  <span class="block text-[#60656b]">Líder</span>
+                  <strong class="text-[#001e24]">${escapeHtml(r.lider_responsavel || "-")}</strong>
+                </div>
+                <div class="rounded-lg bg-[#f0f2ed] p-2">
+                  <span class="block text-[#60656b]">Supervisor</span>
+                  <strong class="text-[#001e24]">${escapeHtml(r.supervisor || "-")}</strong>
+                </div>
+              </div>
+
+              <div class="mt-2 grid grid-cols-2 gap-2 text-xs text-[#60656b]">
+                <div><span class="font-semibold">Início:</span> ${formatDateTimePt(r.inicio_real)}</div>
+                <div><span class="font-semibold">Conclusão:</span> ${formatDateTimePt(r.fim_real)}</div>
+              </div>
+
+              ${r.status === "Pausado" ? `
+                <div class="mt-2 rounded-lg border border-orange-200 bg-orange-50 p-2 text-xs text-orange-900">
+                  <strong>Frente Pausada:</strong> ${escapeHtml(r.pausa_motivo || "-")}<br>
+                  <strong>Prévia retorno:</strong> ${escapeHtml(r.pausa_previa_retorno || "-")}
+                </div>` : ""}
+
+              ${(r.status === "Continuidade" || r.continuidade_lider) ? `
+                <div class="mt-2 rounded-lg border border-indigo-200 bg-indigo-50 p-2 text-xs text-indigo-900">
+                  <strong>Continuidade:</strong> ${escapeHtml(r.continuidade_lider || "-")} (${escapeHtml(r.continuidade_turno || "-")})
+                </div>` : ""}
+
+              ${isCancelled(r.status) && r.bloqueio_responsavel ? `
+                <div class="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900">
+                  <strong>Resp. Stellantis:</strong> ${escapeHtml(r.bloqueio_responsavel)}${r.bloqueio_local_realocacao ? ` · <strong>Realocação:</strong> ${escapeHtml(r.bloqueio_local_realocacao)}` : ""}
+                </div>` : ""}
+
+              ${r.observacao ? `
+                <p class="mt-2 rounded-lg border border-[#d8dedc] bg-[#f8faf9] p-2 text-xs text-[#60656b]">
+                  <strong class="text-[#1c1b1f]">Obs.:</strong> ${escapeHtml(r.observacao)}
+                </p>` : ""}
+            </div>
+
+            <div class="mt-3 flex items-center justify-between border-t border-[#d8dedc] pt-2.5 text-xs text-[#60656b]">
+              <span>${photosAntesCount} foto(s) antes · ${photosDepoisCount} foto(s) depois</span>
+              <span class="font-bold text-[#00959e]">Ver detalhes →</span>
+            </div>
+          </article>`;
+      }).join("") || `<p class="col-span-full py-10 text-center text-sm text-[#60656b]">Nenhuma atividade encontrada para os filtros selecionados.</p>`;
+
+      document.querySelectorAll(".activity-card").forEach(card => {
+        card.addEventListener("click", () => openActivity(card.dataset.cycleId));
+      });
+
+      const turns = ["1º Turno", "2º Turno", "3º Turno", "ADM"];
+      const turnData = turns.map(t => {
+        const x = rows.filter(r => normalizeTurn(r.turno) === t);
+        return x.length ? Math.round(x.filter(r => r.status === "Concluído").length / x.length * 100) : 0;
+      });
+      const statusCounts = [
+        rows.filter(r => r.status === "Pendente").length,
+        rows.filter(r => r.status === "Em Andamento").length,
+        rows.filter(r => r.status === "Pausado").length,
+        rows.filter(r => r.status === "Continuidade").length,
+        rows.filter(r => r.status === "Concluído").length,
+        rows.filter(r => isCancelled(r.status)).length
+      ];
+
+      turnChart?.destroy();
+      turnChart = new Chart(document.getElementById("turn-chart"), {
+        type: "bar",
+        data: {
+          labels: turns,
+          datasets: [{
+            label: "% Concluído",
+            data: turnData,
+            backgroundColor: ["#00959e", "#003c49", "#f18014", "#bcc9c8"],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          scales: {
+            y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%", color: "#60656b" }, grid: { color: "#e4e7e5" } },
+            x: { ticks: { color: "#60656b" }, grid: { display: false } }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      statusChart?.destroy();
+      statusChart = new Chart(document.getElementById("status-chart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Pendente", "Em Andamento", "Frente Pausada", "Em Continuidade", "Concluído", "Cancelado"],
+          datasets: [{
+            data: statusCounts,
+            backgroundColor: ["#f18014", "#00959e", "#fb923c", "#6366f1", "#003c49", "#e11d48"],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          cutout: "65%",
+          plugins: { legend: { position: "bottom", labels: { color: "#60656b" } } }
+        }
+      });
+    }
+
+    async function load() {
+      if (!isSupabaseConfigured) {
+        document.getElementById("loading").textContent = "Aguardando configuração do Supabase.";
+        document.getElementById("config-alert").textContent = "Configure SUPABASE_URL e SUPABASE_ANON_KEY no arquivo config.js.";
+        document.getElementById("config-alert").classList.remove("hidden");
+        return;
       }
-      fillOptions();document.getElementById("loading").classList.add("hidden");render();
+      const { data, error } = await supabaseClient
+        .from(TABLE_NAME)
+        .select("*")
+        .order("data_programada", { ascending: false })
+        .order("created_at", { ascending: false });
+      if (error) {
+        document.getElementById("loading").textContent = "Erro ao carregar: " + error.message;
+        return;
+      }
+      allRows = data || [];
+      const dateFromInput = document.getElementById("filter-date-from");
+      const dateToInput = document.getElementById("filter-date-to");
+      if (allRows.length && !dateFromInput.value && !dateToInput.value) {
+        const availableDates = [...new Set(allRows.map(row => row.data_programada).filter(Boolean))].sort();
+        dateFromInput.value = availableDates[0] || "";
+        dateToInput.value = availableDates[availableDates.length - 1] || "";
+      }
+      fillOptions();
+      document.getElementById("loading").classList.add("hidden");
+      render();
     }
-    ["filter-date-from","filter-date-to","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).addEventListener("change",render));
-    document.querySelectorAll(".kpi-card").forEach(card=>{
-      card.addEventListener("click",()=>navigateByKpi(card.dataset.kpiStatus||"",card.dataset.kpiId||""));
+
+    ["filter-date-from", "filter-date-to", "filter-turn", "filter-supervisor", "filter-area", "filter-leader", "filter-status"].forEach(id =>
+      document.getElementById(id).addEventListener("change", render)
+    );
+
+    document.querySelectorAll(".kpi-card").forEach(card => {
+      card.addEventListener("click", () => navigateByKpi(card.dataset.kpiStatus || "", card.dataset.kpiId || ""));
     });
-    document.getElementById("filter-status").addEventListener("change",()=>{
-      const status=document.getElementById("filter-status").value;
-      activeKpi=status==="Em Andamento"?"progress":status==="Concluído"?"complete":status==="Pendente"?"pending":status?"":"total";
+
+    document.getElementById("filter-status").addEventListener("change", () => {
+      const status = document.getElementById("filter-status").value;
+      activeKpi = status === "Em Andamento" ? "progress" : status === "Concluído" ? "complete" : status === "Pendente" ? "pending" : status ? "" : "total";
       render();
     });
-    document.getElementById("filter-date-from").addEventListener("change",()=>{
-      const dateFrom=document.getElementById("filter-date-from");
-      const dateTo=document.getElementById("filter-date-to");
-      if(dateTo.value&&dateFrom.value>dateTo.value)dateTo.value=dateFrom.value;
+
+    document.getElementById("filter-date-from").addEventListener("change", () => {
+      const dateFrom = document.getElementById("filter-date-from");
+      const dateTo = document.getElementById("filter-date-to");
+      if (dateTo.value && dateFrom.value > dateTo.value) dateTo.value = dateFrom.value;
       render();
     });
-    document.getElementById("filter-date-to").addEventListener("change",()=>{
-      const dateFrom=document.getElementById("filter-date-from");
-      const dateTo=document.getElementById("filter-date-to");
-      if(dateFrom.value&&dateTo.value<dateFrom.value)dateFrom.value=dateTo.value;
+
+    document.getElementById("filter-date-to").addEventListener("change", () => {
+      const dateFrom = document.getElementById("filter-date-from");
+      const dateTo = document.getElementById("filter-date-to");
+      if (dateFrom.value && dateTo.value < dateFrom.value) dateFrom.value = dateTo.value;
       render();
     });
-    document.getElementById("clear-filters").addEventListener("click",()=>{["filter-date-from","filter-date-to","filter-turn","filter-area","filter-leader","filter-status"].forEach(id=>document.getElementById(id).value="");render()});
-    document.getElementById("close-modal").addEventListener("click",closeActivityModal);
-    document.getElementById("modal-prev").addEventListener("click",()=>navigateActivityModal(-1));
-    document.getElementById("modal-next").addEventListener("click",()=>navigateActivityModal(1));
-    document.getElementById("activity-modal").addEventListener("click",event=>{
-      if(event.target.id==="activity-modal")closeActivityModal();
+
+    document.getElementById("clear-filters").addEventListener("click", () => {
+      ["filter-date-from", "filter-date-to", "filter-turn", "filter-supervisor", "filter-area", "filter-leader", "filter-status"].forEach(id => {
+        document.getElementById(id).value = "";
+      });
+      activeKpi = "";
+      render();
     });
-    document.addEventListener("keydown",event=>{
-      if(event.key==="Escape")closeActivityModal();
+
+    document.getElementById("close-modal").addEventListener("click", closeActivityModal);
+    document.getElementById("modal-prev").addEventListener("click", () => navigateActivityModal(-1));
+    document.getElementById("modal-next").addEventListener("click", () => navigateActivityModal(1));
+    document.getElementById("activity-modal").addEventListener("click", event => {
+      if (event.target.id === "activity-modal") closeActivityModal();
     });
-    if(supabaseClient)supabaseClient.channel("limpeza-dashboard").on("postgres_changes",{event:"*",schema:"public",table:TABLE_NAME},load).subscribe();
-    load();if("serviceWorker"in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") closeActivityModal();
+    });
+
+    if (supabaseClient) {
+      supabaseClient.channel("limpeza-dashboard").on("postgres_changes", { event: "*", schema: "public", table: TABLE_NAME }, load).subscribe();
+    }
+
+    load();
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
   </script>
 </body>
 </html>
