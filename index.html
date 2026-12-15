@@ -95,7 +95,8 @@
           <select id="filter-status" class="mt-1 w-full rounded-lg border border-[#bcc9c8] bg-white px-3 py-2 text-sm text-[#1c1b1f]">
             <option value="">Todos</option>
             <option>Pendente</option>
-            <option>Em Andamento</option>
+            <option value="Em Andamento">Em Andamento (Todas ativas)</option>
+            <option value="Em Execução Direta">Em Execução Direta</option>
             <option>Pausado</option>
             <option>Continuidade</option>
             <option>Concluído</option>
@@ -225,6 +226,7 @@
     };
 
     function isCancelled(s) { return s === "Cancelado" || s === "Bloqueado"; }
+    function isInProgressGroup(s) { return s === "Em Andamento" || s === "Pausado" || s === "Continuidade"; }
     function statusLabel(s) {
       if (isCancelled(s)) return "Cancelado";
       if (s === "Pausado") return "Frente Pausada";
@@ -380,7 +382,15 @@
       const statusFilter = document.getElementById("filter-status").value;
       return allRows.filter(r =>
         matchesBaseFilters(r) &&
-        (!statusFilter || (statusFilter === "Cancelado" ? isCancelled(r.status) : r.status === statusFilter))
+        (!statusFilter || (
+          statusFilter === "Cancelado"
+            ? isCancelled(r.status)
+            : statusFilter === "Em Andamento"
+              ? isInProgressGroup(r.status)
+              : statusFilter === "Em Execução Direta"
+                ? r.status === "Em Andamento"
+                : r.status === statusFilter
+        ))
       );
     }
 
@@ -391,7 +401,7 @@
       const total = periodRows.length;
       const complete = periodRows.filter(r => r.status === "Concluído").length;
       document.getElementById("kpi-total").textContent = total;
-      document.getElementById("kpi-progress").textContent = periodRows.filter(r => r.status === "Em Andamento" || r.status === "Pausado" || r.status === "Continuidade").length;
+      document.getElementById("kpi-progress").textContent = periodRows.filter(r => isInProgressGroup(r.status)).length;
       document.getElementById("kpi-complete").textContent = complete;
       document.getElementById("kpi-pending").textContent = periodRows.filter(r => r.status === "Pendente").length;
       document.getElementById("kpi-rate").textContent = (total ? Math.round(complete / total * 100) : 0) + "%";
@@ -565,7 +575,15 @@
 
     document.getElementById("filter-status").addEventListener("change", () => {
       const status = document.getElementById("filter-status").value;
-      activeKpi = status === "Em Andamento" ? "progress" : status === "Concluído" ? "complete" : status === "Pendente" ? "pending" : status ? "" : "total";
+      activeKpi = isInProgressGroup(status) || status === "Em Execução Direta"
+        ? "progress"
+        : status === "Concluído"
+          ? "complete"
+          : status === "Pendente"
+            ? "pending"
+            : status
+              ? ""
+              : "total";
       render();
     });
 
