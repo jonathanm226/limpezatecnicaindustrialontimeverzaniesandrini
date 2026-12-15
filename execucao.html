@@ -294,8 +294,12 @@
     }
 
     async function generatePdfReport() {
-      const leader = document.getElementById("leader-select").value || "Todos os lideres";
+      const leader = document.getElementById("leader-select").value || "Todos os líderes";
       const turn = document.getElementById("turn-filter").value || "Todos os turnos";
+      const supervisorEl = document.getElementById("supervisor-filter");
+      const supervisor = supervisorEl?.value === "__SEM_SUPERVISOR__"
+        ? "Sem supervisor cadastrado"
+        : (supervisorEl?.value || "Todos os supervisores");
       const dateFrom = document.getElementById("date-from").value;
       const dateTo = document.getElementById("date-to").value || dateFrom;
 
@@ -313,156 +317,484 @@
       button.disabled = true;
       button.textContent = "Gerando relatório...";
 
-      const rows = getFilteredRows(true).sort((a, b) =>
-        `${a.data_programada}-${a.turno}-${a.ciclo}`.localeCompare(`${b.data_programada}-${b.turno}-${b.ciclo}`, "pt-BR")
-      );
-      const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
-      const margin = 12;
-      const pageWidth = doc.internal.pageSize.getWidth();
-      const pageHeight = doc.internal.pageSize.getHeight();
-      let y = 16;
+      try {
+        const rows = getFilteredRows(true).sort((a, b) =>
+          `${a.data_programada}-${a.turno}-${a.ciclo}`.localeCompare(`${b.data_programada}-${b.turno}-${b.ciclo}`, "pt-BR")
+        );
 
-      const ensureRoom = height => {
-        if (y + height <= pageHeight - 12) return;
-        doc.addPage();
-        y = 16;
-      };
-      const addLines = (lines, fontSize = 9.5) => {
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(fontSize);
-        lines.forEach(line => {
-          const wrapped = doc.splitTextToSize(String(line || ""), pageWidth - margin * 2);
-          ensureRoom(wrapped.length * 4.8);
-          wrapped.forEach(text => {
-            doc.text(text, margin, y);
-            y += 4.8;
-          });
-        });
-      };
+        const doc = new window.jspdf.jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+        const margin = 12;
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const contentWidth = pageWidth - margin * 2;
+        const footerSpace = 14;
+        let y = 12;
 
-      doc.setTextColor(0, 60, 73);
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(16);
-      doc.text("Verzani e Sandrini - Relatorio Operacional", margin, y);
-      y += 10;
-      doc.setFontSize(10);
-      doc.setTextColor(30, 30, 30);
-      if (currentSession?.leaderName) {
-        doc.text(`Emitido por: ${currentSession.leaderName} (Mat. ${currentSession.matricula})`, margin, y);
-        y += 5;
-      }
-      doc.text(`Filtro Lider: ${leader}`, margin, y);
-      y += 5;
-      doc.text(`Filtro Turno: ${turn}`, margin, y);
-      y += 5;
-      doc.text(`Periodo: ${reportDateLabel(dateFrom)} ate ${reportDateLabel(dateTo)}`, margin, y);
-      y += 8;
+        // Paleta Verzani & Sandrini + Status
+        const colors = {
+          primaryDark: [0, 60, 73],     // #003c49
+          primaryTeal: [0, 149, 158],   // #00959e
+          textDark: [28, 27, 31],       // #1c1b1f
+          textMuted: [96, 101, 107],    // #60656b
+          bgLight: [244, 246, 245],     // #f4f6f5
+          border: [216, 222, 220],      // #d8dedc
+          white: [255, 255, 255]
+        };
 
-      const counts = {
-        Pendente: rows.filter(row => row.status === "Pendente").length,
-        "Em Andamento": rows.filter(row => row.status === "Em Andamento").length,
-        Pausado: rows.filter(row => row.status === "Pausado").length,
-        Continuidade: rows.filter(row => row.status === "Continuidade").length,
-        Concluído: rows.filter(row => row.status === "Concluído").length,
-        Cancelado: rows.filter(row => isCancelledStatus(row.status)).length
-      };
-      doc.setFillColor(240, 242, 237);
-      doc.roundedRect(margin, y - 4, pageWidth - margin * 2, 18, 3, 3, "F");
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(8.5);
-      doc.text(`Resumo: ${rows.length} ativ. | Pend.: ${counts.Pendente} | Andam.: ${counts["Em Andamento"]} | Pausadas: ${counts.Pausado} | Contin.: ${counts.Continuidade} | Concl.: ${counts.Concluído} | Canc.: ${counts.Cancelado}`, margin + 3, y + 3);
-      y += 22;
+        const statusPalette = {
+          "Pendente": { accent: [241, 128, 20], bg: [254, 243, 199], text: [146, 64, 14] },
+          "Em Andamento": { accent: [0, 149, 158], bg: [224, 242, 254], text: [3, 105, 161] },
+          "Pausado": { accent: [234, 88, 12], bg: [255, 237, 213], text: [154, 52, 18] },
+          "Continuidade": { accent: [79, 70, 229], bg: [224, 231, 255], text: [55, 48, 163] },
+          "Concluído": { accent: [16, 185, 129], bg: [209, 250, 229], text: [6, 95, 70] },
+          "Cancelado": { accent: [225, 29, 72], bg: [255, 228, 230], text: [159, 18, 57] },
+          "Bloqueado": { accent: [225, 29, 72], bg: [255, 228, 230], text: [159, 18, 57] }
+        };
 
-      if (!rows.length) {
-        addLines(["Nenhuma atividade encontrada para os filtros informados."], 10);
-      } else {
-        for (let index = 0; index < rows.length; index++) {
-          const row = rows[index];
-          ensureRoom(48);
-          doc.setDrawColor(190, 200, 198);
-          doc.line(margin, y - 3, pageWidth - margin, y - 3);
+        const drawMiniHeader = () => {
+          doc.setFillColor(...colors.primaryDark);
+          doc.rect(0, 0, pageWidth, 10, "F");
+          doc.setFillColor(...colors.primaryTeal);
+          doc.rect(0, 10, pageWidth, 1.2, "F");
           doc.setFont("helvetica", "bold");
-          doc.setFontSize(11);
-          doc.setTextColor(0, 149, 158);
-          doc.text(`Ciclo ${row.codigo_ciclo || row.ciclo || "-"} - ${displayStatusLabel(row.status)}`, margin, y + 2);
-          y += 8;
-          doc.setTextColor(30, 30, 30);
-          addLines([
-            `Atividade: ${row.descricao_atividade || row.atividade || "-"}`,
-            `Data: ${reportDateLabel(row.data_programada)} | Instalacao: ${row.area_local || row.unidade || row.instalacao || "-"}`,
-            `Lider: ${row.lider_responsavel || "-"} | Supervisor: ${row.supervisor || "-"}`,
-            `Inicio: ${row.inicio_real ? formatDateTimePt(row.inicio_real) : "-"} | Conclusao: ${row.fim_real ? formatDateTimePt(row.fim_real) : "-"}`,
-            `MO planejada: ${row.mo_planejada ?? "-"} | MO real: ${row.mo_real ?? "-"} | Media por operacao: ${row.media_por_operacao ?? "-"}`,
-            `Observacao: ${row.observacao || "-"}`
-          ], 9);
+          doc.setFontSize(8);
+          doc.setTextColor(...colors.white);
+          doc.text("VERZANI & SANDRINI  |  RELATÓRIO OPERACIONAL ON-TIME", margin, 6.7);
+          doc.setFont("helvetica", "normal");
+          doc.text(`${reportDateLabel(dateFrom)} a ${reportDateLabel(dateTo)}`, pageWidth - margin, 6.7, { align: "right" });
+          y = 16;
+        };
 
-          if (row.pausa_motivo || row.status === "Pausado") {
-            addLines([
-              `Pausa da frente: ${row.pausa_data_hora ? formatDateTimePt(row.pausa_data_hora) : "-"} | Previa retorno: ${row.pausa_previa_retorno || "-"}`,
-              `Motivo da pausa: ${row.pausa_motivo || "-"}`
-            ], 9);
-          }
+        const ensureRoom = (neededHeight) => {
+          if (y + neededHeight <= pageHeight - footerSpace) return;
+          doc.addPage();
+          drawMiniHeader();
+        };
 
-          if (row.continuidade_lider || row.status === "Continuidade") {
-            addLines([
-              `Continuidade repassada em: ${row.continuidade_data_hora ? formatDateTimePt(row.continuidade_data_hora) : "-"}`,
-              `Proximo lider: ${row.continuidade_lider || "-"} | Turno de continuidade: ${row.continuidade_turno || "-"}`
-            ], 9);
-          }
+        // --- CABEÇALHO PRINCIPAL DA PÁGINA 1 ---
+        doc.setFillColor(...colors.primaryDark);
+        doc.rect(0, 0, pageWidth, 26, "F");
+        doc.setFillColor(...colors.primaryTeal);
+        doc.rect(0, 26, pageWidth, 2, "F");
 
-          if (isCancelledStatus(row.status)) {
-            addLines([
-              `Cancelamento: ${row.bloqueio_data_hora ? formatDateTimePt(row.bloqueio_data_hora) : "-"}`,
-              `Responsavel Stellantis: ${row.bloqueio_responsavel || "-"}`,
-              `Local de realocacao da MO: ${row.bloqueio_local_realocacao || "-"}`
-            ], 9);
-          }
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(135, 224, 229);
+        doc.text("VERZANI & SANDRINI  •  LIMPEZA TÉCNICA INDUSTRIAL", margin, 9.5);
 
-          for (const [label, urls] of [
-            ["Fotos antes", Array.isArray(row.fotos_antes) ? row.fotos_antes : []],
-            ["Fotos depois", Array.isArray(row.fotos_depois) ? row.fotos_depois : []]
-          ]) {
-            ensureRoom(12);
+        doc.setFontSize(15.5);
+        doc.setTextColor(...colors.white);
+        doc.text("Relatório Operacional On-Time", margin, 17.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(225, 235, 236);
+        const nowStr = formatDateTimePt(isoNow());
+        doc.text(`Gerado em ${nowStr}`, pageWidth - margin, 17.5, { align: "right" });
+
+        y = 32;
+
+        // --- BLOCO DE FILTROS E EMISSÃO ---
+        const metaBoxHeight = currentSession?.leaderName ? 22 : 17;
+        doc.setFillColor(...colors.bgLight);
+        doc.setDrawColor(...colors.border);
+        doc.roundedRect(margin, y, contentWidth, metaBoxHeight, 2.5, 2.5, "FD");
+
+        doc.setFontSize(8.5);
+        let metaY = y + 5.5;
+        if (currentSession?.leaderName) {
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(...colors.primaryDark);
+          doc.text("Emitido por:", margin + 4, metaY);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(...colors.textDark);
+          doc.text(`${currentSession.leaderName} (Mat. ${currentSession.matricula || "-"})`, margin + 24, metaY);
+
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(...colors.primaryDark);
+          doc.text("Período:", margin + 98, metaY);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(...colors.textDark);
+          doc.text(`${reportDateLabel(dateFrom)} até ${reportDateLabel(dateTo)}`, margin + 114, metaY);
+          metaY += 5.5;
+        } else {
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(...colors.primaryDark);
+          doc.text("Período:", margin + 4, metaY);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(...colors.textDark);
+          doc.text(`${reportDateLabel(dateFrom)} até ${reportDateLabel(dateTo)}`, margin + 20, metaY);
+          metaY += 5.5;
+        }
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...colors.primaryDark);
+        doc.text("Líder:", margin + 4, metaY);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(...colors.textDark);
+        doc.text(doc.splitTextToSize(leader, 48)[0], margin + 15, metaY);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...colors.primaryDark);
+        doc.text("Turno:", margin + 66, metaY);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(...colors.textDark);
+        doc.text(turn, margin + 78, metaY);
+
+        doc.setFont("helvetica", "bold");
+        doc.setTextColor(...colors.primaryDark);
+        doc.text("Supervisor:", margin + 108, metaY);
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(...colors.textDark);
+        doc.text(doc.splitTextToSize(supervisor, 55)[0], margin + 128, metaY);
+
+        y += metaBoxHeight + 4;
+
+        // --- CARDS DE RESUMO (KPIs) ---
+        const counts = {
+          total: rows.length,
+          pendente: rows.filter(r => r.status === "Pendente").length,
+          andamento: rows.filter(r => r.status === "Em Andamento").length,
+          pausaCont: rows.filter(r => r.status === "Pausado" || r.status === "Continuidade").length,
+          concluido: rows.filter(r => r.status === "Concluído").length,
+          cancelado: rows.filter(r => isCancelledStatus(r.status)).length
+        };
+
+        const kpiCards = [
+          { label: "TOTAL", value: counts.total, color: colors.primaryDark },
+          { label: "PENDENTES", value: counts.pendente, color: [241, 128, 20] },
+          { label: "EM ANDAMENTO", value: counts.andamento, color: colors.primaryTeal },
+          { label: "PAUSA / CONT.", value: counts.pausaCont, color: [79, 70, 229] },
+          { label: "CONCLUÍDAS", value: counts.concluido, color: [16, 185, 129] },
+          { label: "CANCELADAS", value: counts.cancelado, color: [225, 29, 72] }
+        ];
+
+        const gap = 2.5;
+        const kpiW = (contentWidth - gap * (kpiCards.length - 1)) / kpiCards.length;
+        const kpiH = 16;
+
+        kpiCards.forEach((kpi, idx) => {
+          const x = margin + idx * (kpiW + gap);
+          doc.setFillColor(...colors.white);
+          doc.setDrawColor(...colors.border);
+          doc.roundedRect(x, y, kpiW, kpiH, 2, 2, "FD");
+          doc.setFillColor(...kpi.color);
+          doc.rect(x, y, kpiW, 1.5, "F");
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(6.2);
+          doc.setTextColor(...colors.textMuted);
+          doc.text(kpi.label, x + kpiW / 2, y + 6.2, { align: "center" });
+
+          doc.setFontSize(12.5);
+          doc.setTextColor(...kpi.color);
+          doc.text(String(kpi.value), x + kpiW / 2, y + 13.2, { align: "center" });
+        });
+
+        y += kpiH + 6;
+
+        // --- LISTAGEM DAS ATIVIDADES EM CARDS ---
+        if (!rows.length) {
+          doc.setFillColor(...colors.white);
+          doc.setDrawColor(...colors.border);
+          doc.roundedRect(margin, y, contentWidth, 20, 2.5, 2.5, "FD");
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(10);
+          doc.setTextColor(...colors.textMuted);
+          doc.text("Nenhuma atividade encontrada para os filtros informados.", pageWidth / 2, y + 12, { align: "center" });
+        } else {
+          for (let index = 0; index < rows.length; index++) {
+            const row = rows[index];
+            const palette = statusPalette[row.status] || statusPalette["Pendente"];
+            const statusText = displayStatusLabel(row.status).toUpperCase();
+
+            const activityTitle = String(row.descricao_atividade || row.atividade || "Atividade sem descrição");
+            const titleLines = doc.splitTextToSize(activityTitle, contentWidth - 10);
+
+            const obsText = row.observacao ? String(row.observacao) : "Nenhuma observação registrada.";
+            const obsLines = doc.splitTextToSize(obsText, contentWidth - 12);
+
+            const hasPause = Boolean(row.pausa_motivo || row.status === "Pausado");
+            const pauseLines = hasPause
+              ? doc.splitTextToSize(`Motivo: ${row.pausa_motivo || "-"}  |  Prévia retorno: ${row.pausa_previa_retorno || "-"}`, contentWidth - 12)
+              : [];
+
+            const hasCont = Boolean(row.continuidade_lider || row.status === "Continuidade");
+            const contLines = hasCont
+              ? doc.splitTextToSize(`Repassada para: ${row.continuidade_lider || "-"}  |  Turno: ${row.continuidade_turno || "-"}  |  Em: ${row.continuidade_data_hora ? formatDateTimePt(row.continuidade_data_hora) : "-"}`, contentWidth - 12)
+              : [];
+
+            const hasCancel = isCancelledStatus(row.status);
+            const cancelLines = hasCancel
+              ? doc.splitTextToSize(`Data/Hora: ${row.bloqueio_data_hora ? formatDateTimePt(row.bloqueio_data_hora) : "-"}  |  Resp. Stellantis: ${row.bloqueio_responsavel || "-"}  |  Realocação MO: ${row.bloqueio_local_realocacao || "-"}`, contentWidth - 12)
+              : [];
+
+            const urlsAntes = Array.isArray(row.fotos_antes) ? row.fotos_antes : [];
+            const urlsDepois = Array.isArray(row.fotos_depois) ? row.fotos_depois : [];
+            const hasPhotos = urlsAntes.length > 0 || urlsDepois.length > 0;
+
+            // Pré-carrega fotos para calcular altura exata do card sem quebrar no meio
+            const loadedAntes = [];
+            for (const u of urlsAntes) {
+              const dataUrl = await imageForPdf(u);
+              if (dataUrl) loadedAntes.push(dataUrl);
+            }
+            const loadedDepois = [];
+            for (const u of urlsDepois) {
+              const dataUrl = await imageForPdf(u);
+              if (dataUrl) loadedDepois.push(dataUrl);
+            }
+
+            const photoRowsCount = Math.max(loadedAntes.length, loadedDepois.length);
+            const photoImgH = 44;
+            const photoBlockH = hasPhotos ? (9 + photoRowsCount * (photoImgH + 3)) : 8;
+
+            // Cálculo total da altura do card
+            const headerBarH = 9.5;
+            const titleBlockH = titleLines.length * 4.6 + 3;
+            const infoGridH = 22;
+            const obsBoxH = 6.5 + obsLines.length * 4.1;
+            const pauseBoxH = hasPause ? (7 + pauseLines.length * 4.1) : 0;
+            const contBoxH = hasCont ? (7 + contLines.length * 4.1) : 0;
+            const cancelBoxH = hasCancel ? (7 + cancelLines.length * 4.1) : 0;
+
+            const totalCardH = headerBarH + titleBlockH + infoGridH + obsBoxH + pauseBoxH + contBoxH + cancelBoxH + photoBlockH + 6;
+
+            ensureRoom(Math.min(totalCardH, pageHeight - footerSpace - 18));
+
+            const cardStartY = y;
+
+            // Fundo e borda do card
+            doc.setFillColor(...colors.white);
+            doc.setDrawColor(...colors.border);
+            doc.roundedRect(margin, cardStartY, contentWidth, totalCardH, 2.5, 2.5, "FD");
+
+            // Faixa superior do card
+            doc.setFillColor(...colors.bgLight);
+            doc.roundedRect(margin, cardStartY, contentWidth, headerBarH, 2.5, 2.5, "F");
+            doc.rect(margin, cardStartY + headerBarH - 2, contentWidth, 2, "F");
+
+            // Barra lateral colorida de status
+            doc.setFillColor(...palette.accent);
+            doc.rect(margin, cardStartY, 2.2, totalCardH, "F");
+
+            // Texto do topo do card (Ciclo, Turno, Data)
             doc.setFont("helvetica", "bold");
             doc.setFontSize(9);
-            doc.text(label, margin, y);
-            y += 5;
-            if (!urls.length) {
+            doc.setTextColor(...colors.primaryDark);
+            const cycleLabel = `CICLO ${row.codigo_ciclo || row.ciclo || "-"}`;
+            const subMeta = `  •  ${row.turno || "-"}  •  ${reportDateLabel(row.data_programada)}`;
+            doc.text(cycleLabel, margin + 5, cardStartY + 6.3);
+            const cycleW = doc.getTextWidth(cycleLabel);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.2);
+            doc.setTextColor(...colors.textMuted);
+            doc.text(subMeta, margin + 5 + cycleW, cardStartY + 6.3);
+
+            // Badge de Status no canto direito
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.2);
+            const badgeW = doc.getTextWidth(statusText) + 7;
+            const badgeX = pageWidth - margin - badgeW - 3;
+            doc.setFillColor(...palette.bg);
+            doc.roundedRect(badgeX, cardStartY + 2, badgeW, 5.5, 1.5, 1.5, "F");
+            doc.setTextColor(...palette.text);
+            doc.text(statusText, badgeX + badgeW / 2, cardStartY + 5.8, { align: "center" });
+
+            let cy = cardStartY + headerBarH + 4.5;
+
+            // Título da Atividade
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(9.8);
+            doc.setTextColor(...colors.textDark);
+            titleLines.forEach(line => {
+              doc.text(line, margin + 5, cy);
+              cy += 4.6;
+            });
+            cy += 1.5;
+
+            // Grade de Metadados (2 linhas x 3 colunas)
+            const colW = (contentWidth - 10) / 3;
+            const drawField = (colIdx, rowY, label, val) => {
+              const fx = margin + 5 + colIdx * colW;
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(7);
+              doc.setTextColor(...colors.textMuted);
+              doc.text(label.toUpperCase(), fx, rowY);
+
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(8.3);
+              doc.setTextColor(...colors.textDark);
+              const clipped = doc.splitTextToSize(String(val || "-"), colW - 3)[0];
+              doc.text(clipped, fx, rowY + 3.8);
+            };
+
+            drawField(0, cy, "Instalação / Área", row.area_local || row.unidade || row.instalacao || "-");
+            drawField(1, cy, "Líder Responsável", row.lider_responsavel || "-");
+            drawField(2, cy, "Supervisor", row.supervisor || "-");
+            cy += 9.5;
+
+            drawField(0, cy, "Início Real", row.inicio_real ? formatDateTimePt(row.inicio_real) : "-");
+            drawField(1, cy, "Conclusão Real", row.fim_real ? formatDateTimePt(row.fim_real) : "-");
+            drawField(
+              2,
+              cy,
+              "Mão de Obra (Plan / Real / Méd.)",
+              `${row.mo_planejada ?? "-"}  /  ${row.mo_real ?? "-"}  /  ${row.media_por_operacao ?? "-"}`
+            );
+            cy += 10.5;
+
+            // Caixa de Observação
+            doc.setFillColor(...colors.bgLight);
+            doc.roundedRect(margin + 5, cy, contentWidth - 10, obsBoxH - 1.5, 1.5, 1.5, "F");
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.2);
+            doc.setTextColor(...colors.primaryDark);
+            doc.text("OBSERVAÇÕES:", margin + 7, cy + 4);
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8);
+            doc.setTextColor(...colors.textDark);
+            let innerY = cy + 4;
+            obsLines.forEach((line, i) => {
+              doc.text(line, i === 0 ? margin + 29 : margin + 7, innerY);
+              innerY += 4.1;
+            });
+            cy += obsBoxH + 1;
+
+            // Caixa de Pausa (se houver)
+            if (hasPause) {
+              doc.setFillColor(255, 247, 237);
+              doc.roundedRect(margin + 5, cy, contentWidth - 10, pauseBoxH - 1.5, 1.5, 1.5, "F");
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(7.2);
+              doc.setTextColor(154, 52, 18);
+              doc.text(`PAUSA DA FRENTE (${row.pausa_data_hora ? formatDateTimePt(row.pausa_data_hora) : "-"}):`, margin + 7, cy + 4);
               doc.setFont("helvetica", "normal");
               doc.setFontSize(8);
-              doc.text("Nenhuma foto registrada.", margin, y);
-              y += 6;
-              continue;
+              let py = cy + 8;
+              pauseLines.forEach(line => {
+                doc.text(line, margin + 7, py);
+                py += 4.1;
+              });
+              cy += pauseBoxH + 1;
             }
-            for (let photoIndex = 0; photoIndex < urls.length; photoIndex++) {
-              if (photoIndex % 2 === 0) ensureRoom(58);
-              const dataUrl = await imageForPdf(urls[photoIndex]);
-              if (!dataUrl) continue;
-              const x = margin + (photoIndex % 2) * 94;
-              doc.addImage(dataUrl, "JPEG", x, y, 82, 52, undefined, "FAST");
-              if (photoIndex % 2 === 1) y += 56;
+
+            // Caixa de Continuidade (se houver)
+            if (hasCont) {
+              doc.setFillColor(238, 242, 255);
+              doc.roundedRect(margin + 5, cy, contentWidth - 10, contBoxH - 1.5, 1.5, 1.5, "F");
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(7.2);
+              doc.setTextColor(55, 48, 163);
+              doc.text("PASSAGEM DE TURNO / CONTINUIDADE:", margin + 7, cy + 4);
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(8);
+              let cty = cy + 8;
+              contLines.forEach(line => {
+                doc.text(line, margin + 7, cty);
+                cty += 4.1;
+              });
+              cy += contBoxH + 1;
             }
-            if (urls.length % 2 === 1) y += 56;
+
+            // Caixa de Cancelamento (se houver)
+            if (hasCancel) {
+              doc.setFillColor(255, 241, 242);
+              doc.roundedRect(margin + 5, cy, contentWidth - 10, cancelBoxH - 1.5, 1.5, 1.5, "F");
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(7.2);
+              doc.setTextColor(159, 18, 57);
+              doc.text("DETALHES DO CANCELAMENTO:", margin + 7, cy + 4);
+              doc.setFont("helvetica", "normal");
+              doc.setFontSize(8);
+              let cny = cy + 8;
+              cancelLines.forEach(line => {
+                doc.text(line, margin + 7, cny);
+                cny += 4.1;
+              });
+              cy += cancelBoxH + 1;
+            }
+
+            // Evidências Fotográficas (Antes lado a lado com Depois)
+            if (!hasPhotos) {
+              doc.setFont("helvetica", "italic");
+              doc.setFontSize(7.8);
+              doc.setTextColor(...colors.textMuted);
+              doc.text("Evidências fotográficas: Nenhuma foto antes ou depois registrada.", margin + 5, cy + 4);
+            } else {
+              const halfW = (contentWidth - 14) / 2;
+              const leftX = margin + 5;
+              const rightX = leftX + halfW + 4;
+
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(7.8);
+              doc.setTextColor(...colors.primaryDark);
+              doc.text(`FOTOS ANTES (${loadedAntes.length})`, leftX, cy + 4);
+              doc.text(`FOTOS DEPOIS (${loadedDepois.length})`, rightX, cy + 4);
+
+              let photoY = cy + 6.5;
+
+              if (!loadedAntes.length) {
+                doc.setDrawColor(...colors.border);
+                doc.setFillColor(...colors.bgLight);
+                doc.roundedRect(leftX, photoY, halfW, 14, 1.5, 1.5, "FD");
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.5);
+                doc.setTextColor(...colors.textMuted);
+                doc.text("Sem foto registrada", leftX + halfW / 2, photoY + 8.5, { align: "center" });
+              }
+
+              if (!loadedDepois.length) {
+                doc.setDrawColor(...colors.border);
+                doc.setFillColor(...colors.bgLight);
+                doc.roundedRect(rightX, photoY, halfW, 14, 1.5, 1.5, "FD");
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(7.5);
+                doc.setTextColor(...colors.textMuted);
+                doc.text("Sem foto registrada", rightX + halfW / 2, photoY + 8.5, { align: "center" });
+              }
+
+              for (let pIdx = 0; pIdx < photoRowsCount; pIdx++) {
+                const rowPhotoY = photoY + pIdx * (photoImgH + 3);
+                if (loadedAntes[pIdx]) {
+                  doc.setDrawColor(...colors.border);
+                  doc.rect(leftX, rowPhotoY, halfW, photoImgH);
+                  doc.addImage(loadedAntes[pIdx], "JPEG", leftX + 0.5, rowPhotoY + 0.5, halfW - 1, photoImgH - 1, undefined, "FAST");
+                }
+                if (loadedDepois[pIdx]) {
+                  doc.setDrawColor(...colors.border);
+                  doc.rect(rightX, rowPhotoY, halfW, photoImgH);
+                  doc.addImage(loadedDepois[pIdx], "JPEG", rightX + 0.5, rowPhotoY + 0.5, halfW - 1, photoImgH - 1, undefined, "FAST");
+                }
+              }
+            }
+
+            y = cardStartY + totalCardH + 4;
           }
-          y += 4;
         }
-      }
 
-      const pageCount = doc.internal.getNumberOfPages();
-      for (let page = 1; page <= pageCount; page++) {
-        doc.setPage(page);
-        doc.setFont("helvetica", "normal");
-        doc.setFontSize(8);
-        doc.setTextColor(96, 101, 107);
-        doc.text(`Pagina ${page} de ${pageCount}`, pageWidth - margin - 28, pageHeight - 6);
-      }
+        // --- RODAPÉ EM TODAS AS PÁGINAS ---
+        const pageCount = doc.internal.getNumberOfPages();
+        for (let page = 1; page <= pageCount; page++) {
+          doc.setPage(page);
+          doc.setDrawColor(...colors.border);
+          doc.line(margin, pageHeight - 10, pageWidth - margin, pageHeight - 10);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(...colors.textMuted);
+          doc.text("Verzani & Sandrini — Controle Operacional de Limpeza Técnica Industrial", margin, pageHeight - 6);
+          doc.setFont("helvetica", "bold");
+          doc.text(`Página ${page} de ${pageCount}`, pageWidth - margin, pageHeight - 6, { align: "right" });
+        }
 
-      const safeLeader = leader.replace(/[^a-zA-Z0-9_-]/g, "_");
-      const safeTurn = turn.replace(/[^a-zA-Z0-9_-]/g, "_");
-      doc.save(`relatorio_${safeLeader}_${safeTurn}_${dateFrom}_${dateTo}.pdf`);
-      button.disabled = false;
-      button.textContent = "Retirar relatório";
-      toast(`${rows.length} atividade(s) exportada(s).`);
+        const safeLeader = leader.replace(/[^a-zA-Z0-9_-]/g, "_");
+        const safeTurn = turn.replace(/[^a-zA-Z0-9_-]/g, "_");
+        doc.save(`relatorio_${safeLeader}_${safeTurn}_${dateFrom}_${dateTo}.pdf`);
+        toast(`${rows.length} atividade(s) exportada(s) no relatório.`);
+      } finally {
+        button.disabled = false;
+        button.textContent = "Retirar relatório";
+      }
     }
 
     function renderCards() {
